@@ -96,6 +96,8 @@ return [
     'This file could not be received, please try again.' => 'This file could not be received, please try again.',
     'This file is no longer available, please send it again.' => 'This file is no longer available, please send it again.',
     'This file is too large, %limit% MB at most.' => 'This file is too large, %limit% MB at most.',
+    'One of its options is no longer offered.' => 'One of its options is no longer offered.',
+    'This option is no longer offered.' => 'This option is no longer offered.',
     'This option has changed, please answer it again.' => 'This option has changed, please answer it again.',
     'This option is a box to tick.' => 'This option is a box to tick.',
     'This option is mandatory.' => 'This option is mandatory.',

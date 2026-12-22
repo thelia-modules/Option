@@ -15,6 +15,7 @@ namespace Option\Service\Front;
 
 use Option\Model\OptionCartItemOrderProduct;
 use Option\Model\OptionCartItemOrderProductQuery;
+use Option\Service\OptionLineResolver;
 use Propel\Runtime\Exception\PropelException;
 
 /**
@@ -26,6 +27,11 @@ use Propel\Runtime\Exception\PropelException;
  */
 final readonly class CartOptionRows
 {
+    public function __construct(
+        private OptionLineResolver $optionLineResolver,
+    ) {
+    }
+
     /**
      * The rows of the line that no order holds. To be read through this before any of them is written.
      *
@@ -76,6 +82,26 @@ final readonly class CartOptionRows
         foreach ($this->ofCartItem($cartItemId) as $row) {
             $row->delete();
         }
+    }
+
+    /**
+     * The options of the line the merchant took off the product since, or deleted.
+     *
+     * @return list<?string> their titles, null for one that was not kept
+     *
+     * @throws PropelException
+     */
+    public function withdrawnFrom(int $cartItemId): array
+    {
+        $titles = [];
+
+        foreach (OptionCartItemOrderProductQuery::create()->filterByCartItemOptionId($cartItemId)->orderById()->find() as $row) {
+            if (null === $this->optionLineResolver->resolve($row)) {
+                $titles[] = OptionAnswer::optionTitle($row);
+            }
+        }
+
+        return $titles;
     }
 
     /** The same option and answer, on no line. */

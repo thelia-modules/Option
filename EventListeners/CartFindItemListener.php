@@ -134,12 +134,12 @@ final readonly class CartFindItemListener implements EventSubscriberInterface
 
         $rows = OptionCartItemOrderProductQuery::create()
             ->filterByCartItemOptionId($cartItemId)
-            ->joinWithProductAvailableOption()
             ->find();
 
         foreach ($rows as $row) {
-            $option = $row->getProductAvailableOption()->getOptionProduct();
-            $options[(int) $option->getId()] = OptionAnswer::currentFromRow($row, $option);
+            $option = $row->getProductAvailableOption()?->getOptionProduct();
+            // An option the product no longer takes matches nothing either.
+            $options[(int) $option?->getId()] = null === $option ? null : OptionAnswer::currentFromRow($row, $option);
         }
 
         ksort($options);

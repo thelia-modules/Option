@@ -81,7 +81,7 @@ trait OptionFixtures
                 ->save();
         }
 
-        (new ProductAvailableOption())->setProductId($product->getId())->setOptionId($option->getId())->save();
+        (new ProductAvailableOption())->setProductId($product->getId())->setOptionId($option->getId())->setOptionAddedBy('[1]')->save();
 
         return $option;
     }

@@ -58,6 +58,21 @@ final readonly class OptionSelectionValidator
     }
 
     /**
+     * @param list<?string> $titles titles of the options the product no longer takes
+     *
+     * @return list<string> translated message
+     */
+    public function withdrawnErrors(array $titles): array
+    {
+        return array_map(
+            fn (?string $title): string => null === $title
+                ? $this->trans('One of its options is no longer offered.')
+                : \sprintf('%s: %s', $title, $this->trans('This option is no longer offered.')),
+            $titles,
+        );
+    }
+
+    /**
      * @param array<string, mixed> $row a row of ProductOptionsService::forProduct()
      */
     public function errorOf(array $row, true|string|null $value): ?string

@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Operation;
 use Option\Model\Map\OptionProductTableMap;
 use Option\Model\OptionCartItemOrderProduct;
 use Option\Model\OptionCartItemOrderProductQuery;
+use Option\Service\Front\OptionAnswer;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\ActiveQuery\ModelCriteria;
 use Propel\Runtime\ActiveRecord\ActiveRecordInterface;
@@ -83,13 +84,13 @@ class CartItemOptions implements ResourceAddonInterface
 
         $this->options = array_map(
             static fn (OptionCartItemOrderProduct $row): array => [
-                'optionId' => $row->hasVirtualColumn('option_id') ? (int) $row->getVirtualColumn('option_id') : null,
+                'optionId' => $row->hasVirtualColumn('option_id') && null !== $row->getVirtualColumn('option_id') ? (int) $row->getVirtualColumn('option_id') : null,
                 'ref' => $row->hasVirtualColumn('option_ref') ? (string) $row->getVirtualColumn('option_ref') : null,
-                'title' => $row->hasVirtualColumn('option_title') ? $row->getVirtualColumn('option_title') : null,
+                'title' => ($row->hasVirtualColumn('option_title') ? $row->getVirtualColumn('option_title') : null) ?? OptionAnswer::optionTitle($row),
                 'price' => (float) $row->getPrice(),
                 'taxedPrice' => (float) $row->getTaxedPrice(),
                 'quantity' => (float) $row->getQuantity(),
-                'customization' => json_decode((string) $row->getCustomizationData(), true) ?? [],
+                'customization' => array_diff_key(OptionAnswer::data($row), [OptionAnswer::OPTION_TITLE => true]),
             ],
             iterator_to_array($rows),
         );

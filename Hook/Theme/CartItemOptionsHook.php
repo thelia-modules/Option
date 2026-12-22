@@ -19,7 +19,9 @@ use Option\Form\CartItemOptionsForm;
 use Option\Option;
 use Option\Service\Front\AttachedOptionsService;
 use Option\Service\Front\CartItemOptionsEditor;
+use Option\Service\Front\CartOptionRows;
 use Option\Service\Front\OptionFieldsBuilder;
+use Option\Service\Front\OptionSelectionValidator;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -46,6 +48,8 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
         private CartItemOptionsEditor $editor,
         private TheliaFormFactory $formFactory,
         private RequestStack $requestStack,
+        private CartOptionRows $cartOptionRows,
+        private OptionSelectionValidator $validator,
     ) {
     }
 
@@ -61,7 +65,8 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
     {
         $cartItemId = $this->cartItemId($parameters);
         $options = $this->attachedOptions->forCartItem($cartItemId);
-        $editForm = $this->editForm($cartItemId);
+        $withdrawn = $this->cartOptionRows->withdrawnFrom($cartItemId);
+        $editForm = $this->editForm($cartItemId, [] !== $withdrawn);
 
         // A line that takes no option gets nothing at all, not an empty block: the card is
         // already dense, and an empty container would still take its margin.
@@ -73,6 +78,7 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
             'options' => $options,
             'cart_item_id' => $cartItemId,
             'edit_form' => $editForm,
+            'withdrawn_errors' => null === $editForm ? [] : $this->validator->withdrawnErrors($withdrawn),
             'edit_error' => $this->takeError($cartItemId),
             'i18ns' => [
                 'edit_options' => Translator::getInstance()->trans('Change the options', [], Option::DOMAIN_NAME),
@@ -83,9 +89,10 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
     }
 
     /**
-     * The form that changes the options of the line, or null when there is nothing to change.
+     * The form that changes the options of the line, or null when there is nothing to change. It has
+     * no field when all it can do is to take off an option the product no longer takes.
      */
-    private function editForm(int $cartItemId): ?FormView
+    private function editForm(int $cartItemId, bool $holdsAWithdrawnOption): ?FormView
     {
         $cartItem = $cartItemId > 0 ? CartItemQuery::create()->findPk($cartItemId) : null;
 
@@ -99,7 +106,7 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
             ->getView();
 
         if (!isset($view->children[OptionFieldsBuilder::FIELDSET_NAME])) {
-            return null;
+            return $holdsAWithdrawnOption ? $view : null;
         }
 
         // The cart prints one such form per line: the ids must differ, the names need not.

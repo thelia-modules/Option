@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Model\CartItem;
 use Thelia\Model\Lang;
+use Thelia\Model\ProductQuery;
 
 class CartItemCustomizationOptionHandler
 {
@@ -95,6 +96,9 @@ class CartItemCustomizationOptionHandler
             if (OptionInputType::Checkbox === $optionProduct->resolveInputType() && [] !== $customization) {
                 $customization['type'] ??= OptionInputType::Checkbox->value;
             }
+
+            $source = ProductQuery::create()->findPk($optionProduct->getProductId())?->setLocale($this->currentLocale());
+            $customization[OptionAnswer::OPTION_TITLE] = (string) ($source?->getTitle() ?: $source?->getRef());
 
             $this->optionCartItemService->persistCartItemCustomizationData(
                 $cartItem,

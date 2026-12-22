@@ -17,6 +17,7 @@ namespace Option\EventListeners;
 use Option\Exception\OptionAnswersRefusedException;
 use Option\Option;
 use Option\Service\Front\CartItemOptionsEditor;
+use Option\Service\Front\CartOptionRows;
 use Option\Service\Front\OptionSelectionValidator;
 use Option\Service\Front\RemovedLineOptions;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -27,7 +28,7 @@ use Thelia\Model\CartItemQuery;
 
 /**
  * Judges the options of the cart again when it is ordered: the merchant may have made one
- * mandatory, or changed what it asks, since the line was added.
+ * mandatory, changed what it asks or taken one off the product, since the line was added.
  */
 final readonly class OrderOptionGuardListener implements EventSubscriberInterface
 {
@@ -35,6 +36,7 @@ final readonly class OrderOptionGuardListener implements EventSubscriberInterfac
         private OptionSelectionValidator $validator,
         private RemovedLineOptions $lineOptions,
         private CartItemOptionsEditor $editor,
+        private CartOptionRows $cartOptionRows,
         private TranslatorInterface $translator,
     ) {
     }
@@ -61,11 +63,14 @@ final readonly class OrderOptionGuardListener implements EventSubscriberInterfac
             }
 
             $cartItemId = (int) $cartItem->getId();
-            $errors = $this->validator->errorsFor(
-                (int) $cartItem->getProductId(),
-                $this->lineOptions->answersOf($cartItemId),
-                $this->lineOptions->outdatedOptionsOf($cartItemId),
-            );
+            $errors = [
+                ...$this->validator->errorsFor(
+                    (int) $cartItem->getProductId(),
+                    $this->lineOptions->answersOf($cartItemId),
+                    $this->lineOptions->outdatedOptionsOf($cartItemId),
+                ),
+                ...$this->validator->withdrawnErrors($this->cartOptionRows->withdrawnFrom($cartItemId)),
+            ];
 
             if ([] !== $errors) {
                 $refusals[] = $this->translator->trans('Change the options of "%product%" in your cart.', [

@@ -28,6 +28,9 @@ use Option\Model\OptionProduct;
  */
 final class OptionAnswer
 {
+    /** The title of the option, beside its answer: what names it once it is gone. */
+    public const OPTION_TITLE = 'option_title';
+
     /**
      * @return array<string, mixed> what option_cart_item_order_product.customization_data keeps
      */
@@ -82,6 +85,16 @@ final class OptionAnswer
             ?? (isset($data['value']) ? OptionInputType::Text : OptionInputType::Checkbox);
 
         return self::kindOf($given) === self::kindOf($option->resolveInputType()) ? self::fromRow($row) : null;
+    }
+
+    /**
+     * The title the option had when it was picked. Null on a line written before 3.1.
+     */
+    public static function optionTitle(OptionCartItemOrderProduct $row): ?string
+    {
+        $title = self::data($row)[self::OPTION_TITLE] ?? null;
+
+        return \is_string($title) && '' !== $title ? $title : null;
     }
 
     private static function kindOf(OptionInputType $inputType): OptionInputType

@@ -89,7 +89,7 @@ final class OptionAnswersInCartTest extends ActionIntegrationTestCase
         $line = $this->addToCart($this->factory->cart(), $product, [$option->getId() => (string) $silk->getId()]);
 
         self::assertEqualsWithDelta(15.0, (float) $line->getPrice(), 0.00001);
-        self::assertSame(['value' => 'Silk', 'type' => 'choice', 'choice' => (int) $silk->getId()], $this->dataOn($line));
+        self::assertSame(['value' => 'Silk', 'type' => 'choice', 'choice' => (int) $silk->getId(), 'option_title' => 'Engraving'], $this->dataOn($line));
     }
 
     public function testAProportionalSurchargeFollowsThePriceOfTheProduct(): void

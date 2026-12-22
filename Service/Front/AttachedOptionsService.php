@@ -170,8 +170,10 @@ final readonly class AttachedOptionsService
             $title = (string) ($product->getTitle() ?: $product->getRef());
         }
 
+        $title ??= OptionAnswer::optionTitle($optionLine);
+
         // A nameless line under a product helps nobody: an option the merchant removed
-        // from the catalogue before the order froze it has nothing left to name it.
+        // from the catalogue, picked before its title was kept, has nothing left to name it.
         if (null === $title) {
             return null;
         }

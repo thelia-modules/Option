@@ -148,14 +148,17 @@ class OptionOrderProductService
     ): ?array {
         $resolved = $this->optionLineResolver->resolve($customization);
 
-        if (null === $resolved) {
+        // A quote or an approved cart is ordered as it is: the option it charges keeps its line.
+        if (null === $resolved && null === OptionAnswer::optionTitle($customization)) {
             return null;
         }
 
         $locale = $this->currentLocale();
         $product->setLocale($locale);
 
-        $title = $this->optionTitle($resolved->product, $placedOrder, $locale);
+        $title = null === $resolved
+            ? OptionAnswer::optionTitle($customization)
+            : $this->optionTitle($resolved->product, $placedOrder, $locale);
 
         // Copied, never recomputed. Both figures were settled when the visitor picked the
         // option, with the tax rule of the product it hangs under and the delivery country

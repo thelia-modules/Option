@@ -79,17 +79,20 @@ class ProductUpdateListener implements EventSubscriberInterface
     {
         $product = $event->getProduct();
         $productOptions = $product->getProductAvailableOptions();
+        $template = TemplateQuery::create()->findPk($event->getTemplateId());
+        // Taking one off to put it back would withdraw it from the carts that hold it.
+        $keptOptionIds = $template?->getTemplateAvailableOptions()->getColumnValues('OptionId') ?? [];
 
         if ($productOptions) {
             foreach ($productOptions as $productOption) {
-                if (in_array(OptionProductService::ADDED_BY_TEMPLATE, $productOption->getOptionAddedBy(), true)) {
+                if (!in_array($productOption->getOptionId(), $keptOptionIds, true)
+                    && in_array(OptionProductService::ADDED_BY_TEMPLATE, $productOption->getOptionAddedBy(), true)) {
                     $this->optionProductService->deleteOptionOnProduct($productOption->getOptionId(), $product->getId
                     (), OptionProductService::ADDED_BY_TEMPLATE);
                 }
             }
         }
 
-        $template = TemplateQuery::create()->findPk($event->getTemplateId());
         if (!$template) {
             return;
         }

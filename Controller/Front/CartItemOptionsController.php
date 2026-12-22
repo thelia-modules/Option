@@ -17,6 +17,7 @@ namespace Option\Controller\Front;
 use Option\Form\CartItemOptionsForm;
 use Option\Option;
 use Option\Service\Front\CartItemOptionsEditor;
+use Option\Service\Front\CartOptionRows;
 use Option\Service\Front\OptionFieldsBuilder;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormError;
@@ -47,6 +48,7 @@ final class CartItemOptionsController extends BaseFrontController
         CartItemOptionsEditor $editor,
         TheliaFormFactory $formFactory,
         TranslatorInterface $translator,
+        CartOptionRows $cartOptionRows,
     ): Response {
         $cart = $cartFacade->getCartFromSession();
 
@@ -62,17 +64,18 @@ final class CartItemOptionsController extends BaseFrontController
 
         $error = $translator->trans('Your options could not be saved, please try again.', [], Option::DOMAIN_NAME);
 
-        if ($form->isSubmitted() && $form->has(OptionFieldsBuilder::FIELDSET_NAME)) {
-            $fieldset = $form->get(OptionFieldsBuilder::FIELDSET_NAME);
+        $fieldset = $form->has(OptionFieldsBuilder::FIELDSET_NAME) ? $form->get(OptionFieldsBuilder::FIELDSET_NAME) : null;
 
+        // No field when the product takes no option any more: the ones of the line are taken off.
+        if ($form->isSubmitted() && (null !== $fieldset || [] !== $cartOptionRows->withdrawnFrom($cartItemId))) {
             if ($form->isValid()) {
                 try {
-                    $editor->replace($cartItem, $fieldset->getData() ?? []);
+                    $editor->replace($cartItem, $fieldset?->getData() ?? []);
                     $error = null;
                 } catch (InvalidCartException|NotEnoughStockException $exception) {
                     $error = $exception->getMessage() ?: $error;
                 }
-            } elseif (\count($fieldset->getErrors(true)) > 0) {
+            } elseif (null !== $fieldset && \count($fieldset->getErrors(true)) > 0) {
                 $titles = array_column($fieldset->getConfig()->getOption('option_rows'), 'title', 'id');
                 $error = implode(' ', array_map(
                     static fn (FormError $fieldError): string => \sprintf('%s: %s', $titles[$fieldError->getOrigin()?->getName()] ?? '', $fieldError->getMessage()),
