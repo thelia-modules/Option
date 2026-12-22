@@ -7,7 +7,7 @@ status, an image and a description. What this module adds is the link between an
 and the products that accept it, and the plumbing that carries the customer's choice from
 the product page to the invoice.
 
-This version requires Thelia 3.0.
+This version requires Thelia 3.1 or later.
 
 ## Upgrading from 2.x
 
