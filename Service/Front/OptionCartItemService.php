@@ -71,13 +71,15 @@ class OptionCartItemService
      * price of their group, their price list or a reserved operation when there is one
      * (HostLinePricer): an option is added to it, it never replaces it.
      *
+     * @param bool $refreshOptions prices the options again as well, for a cart in another currency
+     *
      * @throws PropelException
      */
-    public function reconcileCartItemPrice(CartItem $cartItem): void
+    public function reconcileCartItemPrice(CartItem $cartItem, bool $refreshOptions = false): void
     {
         $cart = $cartItem->getCart();
 
-        $this->alignPrice($cartItem, $this->hostLinePricer->forCart($cart)[(int) $cartItem->getId()] ?? null);
+        $this->alignPrice($cartItem, $this->hostLinePricer->forCart($cart)[(int) $cartItem->getId()] ?? null, $refreshOptions);
     }
 
     /**

@@ -40,7 +40,11 @@ class DuplicateCartItemListener implements EventSubscriberInterface
 
         // Thelia\Model\Cart::duplicate() creates the new line at the catalog price, so
         // the options are missing from it until they are added back here.
-        $this->optionCartItemService->reconcileCartItemPrice($event->getNewItem());
+        // Their amounts are in the currency of the cart they come from.
+        $this->optionCartItemService->reconcileCartItemPrice(
+            $event->getNewItem(),
+            refreshOptions: (int) $event->getOldItem()->getCart()->getCurrencyId() !== (int) $event->getNewItem()->getCart()->getCurrencyId(),
+        );
     }
 
     public static function getSubscribedEvents(): array
