@@ -1,17 +1,37 @@
 <div class="CartItem-options mt-1 paragraph-6 text-grey">
+    {% if options is not empty %}
     <span>{{ i18ns.included_options }}</span>
     <ul class="mt-1 flex flex-col gap-1">
         {% for option in options %}
             <li class="flex items-center justify-between gap-2">
                 <span class="min-w-0">
                     {{- option.title -}}
-                    {%- if option.value %} <span class="text-grey-dark truncate">{{ option.value }}</span>{% endif -%}
+                    {%- if option.value %} <span class="text-grey-dark truncate">
+                        {%- if option.fileToken %}<a class="underline" href="{{ path('option_file_download', {token: option.fileToken}) }}" download>{{ option.value }}</a>{% else %}{{ option.value }}{% endif -%}
+                    </span>{% endif -%}
                     {#- The cards beside this one print a unit price; this is a line amount,
                         so the quantity it covers is spelled out rather than assumed. -#}
                     {%- if option.quantity > 1 %} <span>× {{ option.quantity }}</span>{% endif -%}
                 </span>
-                <span class="shrink-0">{{ option.price|format_currency(option.currency, locale: lang_code) }}</span>
+                {% if option.price != 0 %}<span class="shrink-0">{{ option.price|format_currency(option.currency, locale: lang_code) }}</span>{% endif %}
             </li>
         {% endfor %}
     </ul>
+    {% endif %}
+    {% if edit_error %}
+        <p class="Input-error" role="alert">{{ edit_error }}</p>
+    {% endif %}
+    {% if edit_form %}
+        {# Left alone by the live cart around it, so that an answer being typed is not lost. #}
+        <details class="mt-2" id="cart-item-options-{{ cart_item_id }}" data-live-ignore{% if edit_error %} open{% endif %}>
+            <summary class="cursor-pointer underline">{{ i18ns.edit_options }}</summary>
+            {% if flexy_form_themes is defined %}{% form_theme edit_form with flexy_form_themes only %}{% else %}{% form_theme edit_form '@OptionModule/form/option_group.html.twig' %}{% endif %}
+            <form method="post" action="{{ path('option_cart_item_update', {cartItemId: cart_item_id}) }}">
+                {{ form_widget(edit_form.options) }}
+                <input type="hidden" name="{{ edit_form.cart_item_id.vars.full_name }}" value="{{ cart_item_id }}">
+                <input type="hidden" name="{{ edit_form._token.vars.full_name }}" value="{{ edit_form._token.vars.value }}">
+                <button type="submit" class="button button-style button--small mt-3">{{ i18ns.save_options }}</button>
+            </form>
+        </details>
+    {% endif %}
 </div>

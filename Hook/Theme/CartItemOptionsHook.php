@@ -14,10 +14,19 @@ declare(strict_types=1);
 
 namespace Option\Hook\Theme;
 
+use Option\Controller\Front\CartItemOptionsController;
+use Option\Form\CartItemOptionsForm;
 use Option\Option;
 use Option\Service\Front\AttachedOptionsService;
+use Option\Service\Front\CartItemOptionsEditor;
+use Option\Service\Front\OptionFieldsBuilder;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Thelia\Core\Form\TheliaFormFactory;
 use Thelia\Core\Hook\Theme\ThemeHookInterface;
 use Thelia\Core\Translation\Translator;
+use Thelia\Model\CartItemQuery;
 use Twig\Environment;
 
 /**
@@ -34,6 +43,9 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
     public function __construct(
         private Environment $twig,
         private AttachedOptionsService $attachedOptions,
+        private CartItemOptionsEditor $editor,
+        private TheliaFormFactory $formFactory,
+        private RequestStack $requestStack,
     ) {
     }
 
@@ -47,20 +59,71 @@ final readonly class CartItemOptionsHook implements ThemeHookInterface
      */
     public function render(string $hookName, array $parameters): string
     {
-        $options = $this->attachedOptions->forCartItem($this->cartItemId($parameters));
+        $cartItemId = $this->cartItemId($parameters);
+        $options = $this->attachedOptions->forCartItem($cartItemId);
+        $editForm = $this->editForm($cartItemId);
 
-        // A line without options gets nothing at all, not an empty block: the card is
+        // A line that takes no option gets nothing at all, not an empty block: the card is
         // already dense, and an empty container would still take its margin.
-        if ([] === $options) {
+        if ([] === $options && null === $editForm) {
             return '';
         }
 
         return $this->twig->render('@OptionModule/theme_hook/cart_item_options.html.twig', [
             'options' => $options,
+            'cart_item_id' => $cartItemId,
+            'edit_form' => $editForm,
+            'edit_error' => $this->takeError($cartItemId),
             'i18ns' => [
+                'edit_options' => Translator::getInstance()->trans('Change the options', [], Option::DOMAIN_NAME),
+                'save_options' => Translator::getInstance()->trans('Save the options', [], Option::DOMAIN_NAME),
                 'included_options' => Translator::getInstance()->trans('Included options:', [], Option::DOMAIN_NAME),
             ],
         ]);
+    }
+
+    /**
+     * The form that changes the options of the line, or null when there is nothing to change.
+     */
+    private function editForm(int $cartItemId): ?FormView
+    {
+        $cartItem = $cartItemId > 0 ? CartItemQuery::create()->findPk($cartItemId) : null;
+
+        if (null === $cartItem || !$this->editor->isEditable($cartItem)) {
+            return null;
+        }
+
+        $view = $this->formFactory
+            ->createForm(CartItemOptionsForm::getName(), FormType::class, ['cart_item_id' => $cartItemId])
+            ->createView()
+            ->getView();
+
+        if (!isset($view->children[OptionFieldsBuilder::FIELDSET_NAME])) {
+            return null;
+        }
+
+        // The cart prints one such form per line: the ids must differ, the names need not.
+        foreach ($view->children[OptionFieldsBuilder::FIELDSET_NAME]->children as $field) {
+            $field->vars['id'] .= '_line_'.$cartItemId;
+        }
+
+        return $view;
+    }
+
+    /**
+     * Why the last change of this line was refused, told once.
+     */
+    private function takeError(int $cartItemId): ?string
+    {
+        $request = $this->requestStack->getCurrentRequest();
+        $session = true === $request?->hasSession() ? $request->getSession() : null;
+        $error = $session?->get(CartItemOptionsController::ERROR_SESSION_KEY)[$cartItemId] ?? null;
+
+        if (null !== $error) {
+            $session->remove(CartItemOptionsController::ERROR_SESSION_KEY);
+        }
+
+        return $error;
     }
 
     /**
