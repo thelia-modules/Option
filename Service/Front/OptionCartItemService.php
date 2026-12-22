@@ -167,7 +167,7 @@ class OptionCartItemService
                 continue;
             }
 
-            $this->setAmounts($optionLine, $cartItem, $option, OptionAnswer::fromRow($optionLine), $hostPrice);
+            $this->setAmounts($optionLine, $cartItem, $option, OptionAnswer::currentFromRow($optionLine, $option), $hostPrice);
             $optionLine->save();
         }
     }

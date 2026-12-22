@@ -36,15 +36,18 @@ final readonly class OptionSelectionValidator
 
     /**
      * @param array<int, true|string> $selection answer by option id
+     * @param list<int>               $outdated  options whose question changed since they were answered
      *
      * @return array<int, string> translated message by option id
      */
-    public function errorsFor(int $productId, array $selection): array
+    public function errorsFor(int $productId, array $selection, array $outdated = []): array
     {
         $errors = [];
 
         foreach ($this->productOptions->forProduct($productId) as $row) {
-            $error = $this->errorOf($row, $selection[$row['id']] ?? null);
+            $error = \in_array($row['id'], $outdated, true)
+                ? $this->trans('This option has changed, please answer it again.')
+                : $this->errorOf($row, $selection[$row['id']] ?? null);
 
             if (null !== $error) {
                 $errors[$row['id']] = \sprintf('%s: %s', $row['title'] ?: $row['ref'], $error);
@@ -66,7 +69,7 @@ final readonly class OptionSelectionValidator
         }
 
         return match ($inputType) {
-            OptionInputType::Checkbox => null,
+            OptionInputType::Checkbox => true === $value ? null : $this->trans('This option is a box to tick.'),
             OptionInputType::Text, OptionInputType::LongText => $this->textError($value, (int) $inputType->maxLength()),
             OptionInputType::Choice => \is_string($value) && ctype_digit($value) && \in_array((int) $value, array_column($row['choices'], 'id'), true)
                 ? null

@@ -66,14 +66,31 @@ final readonly class RemovedLineOptions
     }
 
     /**
-     * @return array<int, true|string> answer by option id
+     * @return array<int, true|string> answer by option id, without those the option no longer asks for
      */
     public function answersOf(int $cartItemId): array
+    {
+        return array_filter($this->rowsOf($cartItemId), static fn (true|string|null $answer): bool => null !== $answer);
+    }
+
+    /**
+     * @return list<int> the options whose question changed since they were answered on this line
+     */
+    public function outdatedOptionsOf(int $cartItemId): array
+    {
+        return array_keys($this->rowsOf($cartItemId), null, true);
+    }
+
+    /**
+     * @return array<int, true|string|null> null for an answer the option no longer asks for
+     */
+    private function rowsOf(int $cartItemId): array
     {
         $answers = [];
 
         foreach (OptionCartItemOrderProductQuery::create()->filterByCartItemOptionId($cartItemId)->joinWithProductAvailableOption()->find() as $row) {
-            $answers[(int) $row->getProductAvailableOption()->getOptionId()] = OptionAnswer::fromRow($row);
+            $option = $row->getProductAvailableOption()->getOptionProduct();
+            $answers[(int) $option->getId()] = OptionAnswer::currentFromRow($row, $option);
         }
 
         return $answers;

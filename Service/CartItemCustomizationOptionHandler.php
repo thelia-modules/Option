@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Option\Service;
 
+use Option\Enum\OptionInputType;
 use Option\Event\OptionInputValidationEvent;
 use Option\Model\OptionProduct;
 use Option\Model\OptionProductQuery;
@@ -86,10 +87,17 @@ class CartItemCustomizationOptionHandler
 
             $this->dispatcher->dispatch($extendEvent, OptionInputValidationEvent::CUSTOMIZATION_OPTION_INPUT_EXTEND);
 
+            $customization = $extendEvent->getOptionCustomizationFormData();
+
+            // What a module adds to a ticked box must not make it read as a text.
+            if (OptionInputType::Checkbox === $optionProduct->resolveInputType() && [] !== $customization) {
+                $customization['type'] ??= OptionInputType::Checkbox->value;
+            }
+
             $this->optionCartItemService->persistCartItemCustomizationData(
                 $cartItem,
                 $optionProduct,
-                $extendEvent->getOptionCustomizationFormData(),
+                $customization,
                 $value,
             );
 

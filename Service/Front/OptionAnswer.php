@@ -60,9 +60,33 @@ final class OptionAnswer
     public static function fromRow(OptionCartItemOrderProduct $row): true|string
     {
         $data = self::data($row);
+
+        if (OptionInputType::Checkbox->value === ($data['type'] ?? null)) {
+            return true;
+        }
+
         $value = $data['choice'] ?? $data['file'] ?? $data['value'] ?? null;
 
         return \is_string($value) || \is_int($value) ? (string) $value : true;
+    }
+
+    /**
+     * The answer when it still answers what the option asks: null once the merchant turned a
+     * text into a date, a list into a box. Short and long texts are one kind.
+     */
+    public static function currentFromRow(OptionCartItemOrderProduct $row, OptionProduct $option): true|string|null
+    {
+        $data = self::data($row);
+        // A text and a ticked box are kept without a type: one has a value, the other has not.
+        $given = OptionInputType::tryFrom((string) ($data['type'] ?? ''))
+            ?? (isset($data['value']) ? OptionInputType::Text : OptionInputType::Checkbox);
+
+        return self::kindOf($given) === self::kindOf($option->resolveInputType()) ? self::fromRow($row) : null;
+    }
+
+    private static function kindOf(OptionInputType $inputType): OptionInputType
+    {
+        return OptionInputType::LongText === $inputType ? OptionInputType::Text : $inputType;
     }
 
     /**

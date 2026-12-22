@@ -142,7 +142,9 @@ final readonly class OptionFieldsBuilder
             ]],
         };
 
-        if (null !== $answer) {
+        // A choice deleted since, a file purged since: asked again. A text is shown whatever its
+        // length, for the customer to shorten it.
+        if (\is_string($answer) && $inputType->maxLength() || null !== $answer && null === $this->validator->errorOf($row, $answer)) {
             $options['data'] = $answer;
         }
 

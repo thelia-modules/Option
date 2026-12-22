@@ -125,7 +125,8 @@ final readonly class CartFindItemListener implements EventSubscriberInterface
     }
 
     /**
-     * @return array<int, true|string> value by option id, in the shape of the selection
+     * @return array<int, true|string|null> value by option id, in the shape of the selection, null for an
+     *                                      answer the option no longer asks for: it matches nothing
      */
     private function optionsOnLine(int $cartItemId): array
     {
@@ -137,7 +138,8 @@ final readonly class CartFindItemListener implements EventSubscriberInterface
             ->find();
 
         foreach ($rows as $row) {
-            $options[(int) $row->getProductAvailableOption()->getOptionId()] = OptionAnswer::fromRow($row);
+            $option = $row->getProductAvailableOption()->getOptionProduct();
+            $options[(int) $option->getId()] = OptionAnswer::currentFromRow($row, $option);
         }
 
         ksort($options);
