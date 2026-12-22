@@ -3,7 +3,9 @@
     <span class="text-muted">{{ options_ordered }}</span>
     <ul class="list-unstyled mb-0">
         {% for option in options %}
-            <li>{{ option.title }}{% if option.value %}: <strong>{{ option.value }}</strong>{% endif %}</li>
+            <li>{{ option.title }}{% if option.value %}: <strong>
+                {%- if option.fileId %}<a href="{{ path('admin_option_file_download', {fileId: option.fileId}) }}" download>{{ option.value }}</a>{% else %}{{ option.value|nl2br }}{% endif -%}
+            </strong>{% endif %}</li>
         {% endfor %}
     </ul>
 </div>
