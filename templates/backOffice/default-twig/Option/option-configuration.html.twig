@@ -102,7 +102,7 @@
                     <input type="hidden" name="{{ fileSettingsForm._token.vars.full_name }}" value="{{ fileSettingsForm._token.vars.value }}">
                     <input type="hidden" name="{{ fileSettingsForm.success_url.vars.full_name }}" value="/admin/module/Option">
                     <input type="hidden" name="{{ fileSettingsForm.error_url.vars.full_name }}" value="/admin/module/Option">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label" for="option-file-extensions">{{ 'Accepted extensions, separated by commas'|trans({}, d) }}</label>
                         <input type="text" class="form-control" id="option-file-extensions" required name="{{ fileSettingsForm.extensions.vars.full_name }}" value="{{ file_extensions }}">
                     </div>
@@ -110,11 +110,15 @@
                         <label class="form-label" for="option-file-max-size">{{ 'Largest file, in MB'|trans({}, d) }}</label>
                         <input type="number" class="form-control" id="option-file-max-size" required min="1" max="100" name="{{ fileSettingsForm.max_size.vars.full_name }}" value="{{ file_max_size }}">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="option-file-max-unused-volume">{{ 'Files no cart and no order holds, in MB together'|trans({}, d) }}</label>
+                    <div class="col-md-3">
+                        <label class="form-label" for="option-file-max-unused-volume">{{ 'Files without an order, in MB together'|trans({}, d) }}</label>
                         <input type="number" class="form-control" id="option-file-max-unused-volume" required min="1" max="100000" name="{{ fileSettingsForm.max_unused_volume.vars.full_name }}" value="{{ file_max_unused_volume }}">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
+                        <label class="form-label" for="option-file-max-sender-volume">{{ 'Files of one address in a day, in MB'|trans({}, d) }}</label>
+                        <input type="number" class="form-control" id="option-file-max-sender-volume" required min="1" max="100000" name="{{ fileSettingsForm.max_sender_volume.vars.full_name }}" value="{{ file_max_sender_volume }}">
+                    </div>
+                    <div class="col-md-1">
                         <button type="submit" class="btn btn-primary">{{ 'Save'|trans({}, d) }}</button>
                     </div>
                 </form>

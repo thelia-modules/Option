@@ -63,10 +63,12 @@ CREATE TABLE `option_file`
     `stored_name` VARCHAR(64) NOT NULL,
     `mime_type` VARCHAR(127) NOT NULL,
     `size` INTEGER DEFAULT 0 NOT NULL,
+    `sender` CHAR(64),
     `created_at` TIMESTAMP NULL,
     `updated_at` TIMESTAMP NULL,
     PRIMARY KEY (`id`),
     UNIQUE INDEX `option_file_token_UNIQUE` (`token`),
+    INDEX `idx_option_file_sender` (`sender`),
     INDEX `fi_option_file_option_id` (`option_id`),
     CONSTRAINT `fk_option_file_option_id`
         FOREIGN KEY (`option_id`)

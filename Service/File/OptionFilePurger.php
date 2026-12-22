@@ -38,6 +38,9 @@ final readonly class OptionFilePurger
     private const IS_HELD = 'EXISTS (SELECT 1 FROM option_cart_item_order_product held WHERE held.option_file_id = option_file.id'
         .' AND (held.cart_item_option_id IS NOT NULL OR held.order_product_id IS NOT NULL OR held.option_order_product_id IS NOT NULL))';
 
+    private const IS_ORDERED = 'EXISTS (SELECT 1 FROM option_cart_item_order_product ordered WHERE ordered.option_file_id = option_file.id'
+        .' AND (ordered.order_product_id IS NOT NULL OR ordered.option_order_product_id IS NOT NULL))';
+
     private const WAS_USED = 'EXISTS (SELECT 1 FROM option_cart_item_order_product used WHERE used.option_file_id = option_file.id)';
 
     public function __construct(
@@ -60,13 +63,16 @@ final readonly class OptionFilePurger
     }
 
     /**
+     * What the files no order holds take. A cart costs a visitor nothing: its files count.
+     *
      * @return int in bytes
      *
      * @throws PropelException
      */
-    public function unheldVolume(): int
+    public function unorderedVolume(): int
     {
-        return (int) self::unheld()
+        return (int) OptionFileQuery::create()
+            ->add('ordered', 'NOT '.self::IS_ORDERED, Criteria::CUSTOM)
             ->withColumn('SUM(option_file.size)', 'volume')
             ->select(['volume'])
             ->findOne();

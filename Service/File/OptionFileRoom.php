@@ -13,11 +13,13 @@ declare(strict_types=1);
  */
 namespace Option\Service\File;
 
+use Option\Model\OptionFileQuery;
+use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 
 /**
- * Whether the shop still takes files: anybody may send one, so the ones no cart and no order holds
- * are given so much room and no more.
+ * Whether the shop still takes files: anybody may send one, so the ones no order holds are
+ * given so much room and no more, and one address cannot take it all.
  */
 final readonly class OptionFileRoom
 {
@@ -44,8 +46,26 @@ final readonly class OptionFileRoom
         return $this->fits($size);
     }
 
+    /**
+     * @param string $sender see OptionFileSender::fingerprint()
+     * @param int    $size   in bytes
+     *
+     * @throws PropelException
+     */
+    public function acceptsFrom(string $sender, int $size): bool
+    {
+        $sent = (int) OptionFileQuery::create()
+            ->filterBySender($sender)
+            ->filterByCreatedAt(new \DateTimeImmutable('-24 hours'), Criteria::GREATER_EQUAL)
+            ->withColumn('SUM(option_file.size)', 'volume')
+            ->select(['volume'])
+            ->findOne();
+
+        return $sent + $size <= $this->policy->maxSenderVolume();
+    }
+
     private function fits(int $size): bool
     {
-        return $this->purger->unheldVolume() + $size <= $this->policy->maxUnusedVolume();
+        return $this->purger->unorderedVolume() + $size <= $this->policy->maxUnusedVolume();
     }
 }

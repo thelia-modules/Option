@@ -25,10 +25,12 @@ final readonly class OptionFilePolicy
     public const CONFIG_MAX_SIZE = 'file_max_size_mb';
 
     public const CONFIG_MAX_UNUSED_VOLUME = 'file_max_unused_volume_mb';
+    public const CONFIG_MAX_SENDER_VOLUME = 'file_max_sender_volume_mb';
 
     public const DEFAULT_EXTENSIONS = 'pdf,jpg,jpeg,png';
     public const DEFAULT_MAX_SIZE_MB = 5;
     public const DEFAULT_MAX_UNUSED_VOLUME_MB = 500;
+    public const DEFAULT_MAX_SENDER_VOLUME_MB = 50;
 
     /**
      * @return list<string> lower case, without a dot
@@ -44,10 +46,16 @@ final readonly class OptionFilePolicy
         return self::bytes(self::CONFIG_MAX_SIZE, self::DEFAULT_MAX_SIZE_MB);
     }
 
-    /** What the files no cart and no order holds may take together, in bytes. */
+    /** What the files no order holds may take together, in bytes. */
     public function maxUnusedVolume(): int
     {
         return self::bytes(self::CONFIG_MAX_UNUSED_VOLUME, self::DEFAULT_MAX_UNUSED_VOLUME_MB);
+    }
+
+    /** What the files one address sent in a day may take together, in bytes. */
+    public function maxSenderVolume(): int
+    {
+        return self::bytes(self::CONFIG_MAX_SENDER_VOLUME, self::DEFAULT_MAX_SENDER_VOLUME_MB);
     }
 
     private static function bytes(string $setting, int $default): int

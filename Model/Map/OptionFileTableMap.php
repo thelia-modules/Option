@@ -63,7 +63,7 @@ class OptionFileTableMap extends TableMap
     /**
      * The total number of columns
      */
-    public const NUM_COLUMNS = 9;
+    public const NUM_COLUMNS = 10;
 
     /**
      * The number of lazy-loaded columns
@@ -73,7 +73,7 @@ class OptionFileTableMap extends TableMap
     /**
      * The number of columns to hydrate (NUM_COLUMNS - NUM_LAZY_LOAD_COLUMNS)
      */
-    public const NUM_HYDRATE_COLUMNS = 9;
+    public const NUM_HYDRATE_COLUMNS = 10;
 
     /**
      * the column name for the id field
@@ -111,6 +111,11 @@ class OptionFileTableMap extends TableMap
     public const COL_SIZE = 'option_file.size';
 
     /**
+     * the column name for the sender field
+     */
+    public const COL_SENDER = 'option_file.sender';
+
+    /**
      * the column name for the created_at field
      */
     public const COL_CREATED_AT = 'option_file.created_at';
@@ -134,11 +139,11 @@ class OptionFileTableMap extends TableMap
      * @var array<string, mixed>
      */
     protected static $fieldNames = [
-        self::TYPE_PHPNAME       => ['Id', 'Token', 'OptionId', 'OriginalName', 'StoredName', 'MimeType', 'Size', 'CreatedAt', 'UpdatedAt', ],
-        self::TYPE_CAMELNAME     => ['id', 'token', 'optionId', 'originalName', 'storedName', 'mimeType', 'size', 'createdAt', 'updatedAt', ],
-        self::TYPE_COLNAME       => [OptionFileTableMap::COL_ID, OptionFileTableMap::COL_TOKEN, OptionFileTableMap::COL_OPTION_ID, OptionFileTableMap::COL_ORIGINAL_NAME, OptionFileTableMap::COL_STORED_NAME, OptionFileTableMap::COL_MIME_TYPE, OptionFileTableMap::COL_SIZE, OptionFileTableMap::COL_CREATED_AT, OptionFileTableMap::COL_UPDATED_AT, ],
-        self::TYPE_FIELDNAME     => ['id', 'token', 'option_id', 'original_name', 'stored_name', 'mime_type', 'size', 'created_at', 'updated_at', ],
-        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, ]
+        self::TYPE_PHPNAME       => ['Id', 'Token', 'OptionId', 'OriginalName', 'StoredName', 'MimeType', 'Size', 'Sender', 'CreatedAt', 'UpdatedAt', ],
+        self::TYPE_CAMELNAME     => ['id', 'token', 'optionId', 'originalName', 'storedName', 'mimeType', 'size', 'sender', 'createdAt', 'updatedAt', ],
+        self::TYPE_COLNAME       => [OptionFileTableMap::COL_ID, OptionFileTableMap::COL_TOKEN, OptionFileTableMap::COL_OPTION_ID, OptionFileTableMap::COL_ORIGINAL_NAME, OptionFileTableMap::COL_STORED_NAME, OptionFileTableMap::COL_MIME_TYPE, OptionFileTableMap::COL_SIZE, OptionFileTableMap::COL_SENDER, OptionFileTableMap::COL_CREATED_AT, OptionFileTableMap::COL_UPDATED_AT, ],
+        self::TYPE_FIELDNAME     => ['id', 'token', 'option_id', 'original_name', 'stored_name', 'mime_type', 'size', 'sender', 'created_at', 'updated_at', ],
+        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ]
     ];
 
     /**
@@ -150,11 +155,11 @@ class OptionFileTableMap extends TableMap
      * @var array<string, mixed>
      */
     protected static $fieldKeys = [
-        self::TYPE_PHPNAME       => ['Id' => 0, 'Token' => 1, 'OptionId' => 2, 'OriginalName' => 3, 'StoredName' => 4, 'MimeType' => 5, 'Size' => 6, 'CreatedAt' => 7, 'UpdatedAt' => 8, ],
-        self::TYPE_CAMELNAME     => ['id' => 0, 'token' => 1, 'optionId' => 2, 'originalName' => 3, 'storedName' => 4, 'mimeType' => 5, 'size' => 6, 'createdAt' => 7, 'updatedAt' => 8, ],
-        self::TYPE_COLNAME       => [OptionFileTableMap::COL_ID => 0, OptionFileTableMap::COL_TOKEN => 1, OptionFileTableMap::COL_OPTION_ID => 2, OptionFileTableMap::COL_ORIGINAL_NAME => 3, OptionFileTableMap::COL_STORED_NAME => 4, OptionFileTableMap::COL_MIME_TYPE => 5, OptionFileTableMap::COL_SIZE => 6, OptionFileTableMap::COL_CREATED_AT => 7, OptionFileTableMap::COL_UPDATED_AT => 8, ],
-        self::TYPE_FIELDNAME     => ['id' => 0, 'token' => 1, 'option_id' => 2, 'original_name' => 3, 'stored_name' => 4, 'mime_type' => 5, 'size' => 6, 'created_at' => 7, 'updated_at' => 8, ],
-        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, ]
+        self::TYPE_PHPNAME       => ['Id' => 0, 'Token' => 1, 'OptionId' => 2, 'OriginalName' => 3, 'StoredName' => 4, 'MimeType' => 5, 'Size' => 6, 'Sender' => 7, 'CreatedAt' => 8, 'UpdatedAt' => 9, ],
+        self::TYPE_CAMELNAME     => ['id' => 0, 'token' => 1, 'optionId' => 2, 'originalName' => 3, 'storedName' => 4, 'mimeType' => 5, 'size' => 6, 'sender' => 7, 'createdAt' => 8, 'updatedAt' => 9, ],
+        self::TYPE_COLNAME       => [OptionFileTableMap::COL_ID => 0, OptionFileTableMap::COL_TOKEN => 1, OptionFileTableMap::COL_OPTION_ID => 2, OptionFileTableMap::COL_ORIGINAL_NAME => 3, OptionFileTableMap::COL_STORED_NAME => 4, OptionFileTableMap::COL_MIME_TYPE => 5, OptionFileTableMap::COL_SIZE => 6, OptionFileTableMap::COL_SENDER => 7, OptionFileTableMap::COL_CREATED_AT => 8, OptionFileTableMap::COL_UPDATED_AT => 9, ],
+        self::TYPE_FIELDNAME     => ['id' => 0, 'token' => 1, 'option_id' => 2, 'original_name' => 3, 'stored_name' => 4, 'mime_type' => 5, 'size' => 6, 'sender' => 7, 'created_at' => 8, 'updated_at' => 9, ],
+        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ]
     ];
 
     /**
@@ -216,6 +221,13 @@ class OptionFileTableMap extends TableMap
         'OptionFileTableMap::COL_SIZE' => 'SIZE',
         'COL_SIZE' => 'SIZE',
         'option_file.size' => 'SIZE',
+        'Sender' => 'SENDER',
+        'OptionFile.Sender' => 'SENDER',
+        'sender' => 'SENDER',
+        'optionFile.sender' => 'SENDER',
+        'OptionFileTableMap::COL_SENDER' => 'SENDER',
+        'COL_SENDER' => 'SENDER',
+        'option_file.sender' => 'SENDER',
         'CreatedAt' => 'CREATED_AT',
         'OptionFile.CreatedAt' => 'CREATED_AT',
         'createdAt' => 'CREATED_AT',
@@ -258,6 +270,7 @@ class OptionFileTableMap extends TableMap
         $this->addColumn('stored_name', 'StoredName', 'VARCHAR', true, 64, null);
         $this->addColumn('mime_type', 'MimeType', 'VARCHAR', true, 127, null);
         $this->addColumn('size', 'Size', 'INTEGER', true, null, 0);
+        $this->addColumn('sender', 'Sender', 'CHAR', false, 64, null);
         $this->addColumn('created_at', 'CreatedAt', 'TIMESTAMP', false, null, null);
         $this->addColumn('updated_at', 'UpdatedAt', 'TIMESTAMP', false, null, null);
     }
@@ -457,6 +470,7 @@ class OptionFileTableMap extends TableMap
             $criteria->addSelectColumn(OptionFileTableMap::COL_STORED_NAME);
             $criteria->addSelectColumn(OptionFileTableMap::COL_MIME_TYPE);
             $criteria->addSelectColumn(OptionFileTableMap::COL_SIZE);
+            $criteria->addSelectColumn(OptionFileTableMap::COL_SENDER);
             $criteria->addSelectColumn(OptionFileTableMap::COL_CREATED_AT);
             $criteria->addSelectColumn(OptionFileTableMap::COL_UPDATED_AT);
         } else {
@@ -467,6 +481,7 @@ class OptionFileTableMap extends TableMap
             $criteria->addSelectColumn($alias . '.stored_name');
             $criteria->addSelectColumn($alias . '.mime_type');
             $criteria->addSelectColumn($alias . '.size');
+            $criteria->addSelectColumn($alias . '.sender');
             $criteria->addSelectColumn($alias . '.created_at');
             $criteria->addSelectColumn($alias . '.updated_at');
         }
@@ -494,6 +509,7 @@ class OptionFileTableMap extends TableMap
             $criteria->removeSelectColumn(OptionFileTableMap::COL_STORED_NAME);
             $criteria->removeSelectColumn(OptionFileTableMap::COL_MIME_TYPE);
             $criteria->removeSelectColumn(OptionFileTableMap::COL_SIZE);
+            $criteria->removeSelectColumn(OptionFileTableMap::COL_SENDER);
             $criteria->removeSelectColumn(OptionFileTableMap::COL_CREATED_AT);
             $criteria->removeSelectColumn(OptionFileTableMap::COL_UPDATED_AT);
         } else {
@@ -504,6 +520,7 @@ class OptionFileTableMap extends TableMap
             $criteria->removeSelectColumn($alias . '.stored_name');
             $criteria->removeSelectColumn($alias . '.mime_type');
             $criteria->removeSelectColumn($alias . '.size');
+            $criteria->removeSelectColumn($alias . '.sender');
             $criteria->removeSelectColumn($alias . '.created_at');
             $criteria->removeSelectColumn($alias . '.updated_at');
         }

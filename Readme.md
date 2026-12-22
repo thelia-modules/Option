@@ -85,10 +85,18 @@ the order belongs to can download them. A file that no cart line or order holds 
 php bin/console option:files:purge --hours=48 --unused-hours=2 --dry-run
 ```
 
-Anybody can send a file before signing in, so two limits apply. An address (a /64 network in
-IPv6) sends 20 files in 10 minutes. The files no cart and no order holds take 500 MB together
-at most, a limit set on the same page: beyond it the old ones are removed at once, and a new
-file is refused if that does not make enough room.
+Anybody can send a file before signing in, so three limits apply. The last two are set on the
+same page, and cannot be under the size of the largest file:
+
+- an address sends 20 files in 10 minutes;
+- the files an address sent in 24 hours take 50 MB together at most;
+- the files no order holds take 500 MB together at most, the ones of the carts included. Beyond
+  it the old files no cart holds are removed at once, and a new file is refused if that does not
+  make enough room. The files of a cart are kept as long as the cart: a shop that receives many
+  files has to raise this limit.
+
+An address is a /64 network in IPv6. The file keeps a keyed hash of it, not the address itself,
+and it goes with the file.
 
 ## Front office
 

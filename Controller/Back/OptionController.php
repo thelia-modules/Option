@@ -250,6 +250,7 @@ class OptionController extends BaseAdminController
             Option::setConfigValue(OptionFilePolicy::CONFIG_EXTENSIONS, implode(',', OptionFilePolicy::parse($data['extensions'])));
             Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_SIZE, (string) $data['max_size']);
             Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_UNUSED_VOLUME, (string) $data['max_unused_volume']);
+            Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_SENDER_VOLUME, (string) $data['max_sender_volume']);
 
             return $this->generateSuccessRedirect($settingsForm);
         } catch (FormValidationException $ex) {

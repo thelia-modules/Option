@@ -43,9 +43,11 @@ class OptionFileStorage
     }
 
     /**
+     * @param ?string $sender see OptionFileSender::fingerprint()
+     *
      * @throws OptionFileRefusedException
      */
-    public function store(UploadedFile $upload, OptionProduct $option): OptionFile
+    public function store(UploadedFile $upload, OptionProduct $option, ?string $sender = null): OptionFile
     {
         $mimeType = $this->acceptedMimeType($upload);
 
@@ -55,7 +57,8 @@ class OptionFileStorage
             ->setOriginalName(self::cleanName($upload->getClientOriginalName()))
             ->setStoredName(bin2hex(random_bytes(16)))
             ->setMimeType($mimeType)
-            ->setSize((int) $upload->getSize());
+            ->setSize((int) $upload->getSize())
+            ->setSender($sender);
 
         $upload->move($this->directory, $file->getStoredName());
         @chmod($this->path($file), 0640);

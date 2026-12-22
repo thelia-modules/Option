@@ -41,6 +41,7 @@
         <column name="stored_name" required="true" size="64" type="VARCHAR" />
         <column name="mime_type" required="true" size="127" type="VARCHAR" />
         <column defaultValue="0" name="size" required="true" type="INTEGER" />
+        <column name="sender" size="64" type="CHAR" />
 
         <foreign-key foreignTable="option_product" name="fk_option_file_option_id" onDelete="SET NULL" onUpdate="RESTRICT">
             <reference foreign="id" local="option_id" />
@@ -49,6 +50,10 @@
         <unique name="option_file_token_UNIQUE">
             <unique-column name="token" />
         </unique>
+
+        <index name="idx_option_file_sender">
+            <index-column name="sender" />
+        </index>
 
         <behavior name="timestampable" />
     </table>

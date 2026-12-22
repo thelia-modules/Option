@@ -26,6 +26,7 @@ use Propel\Runtime\Exception\PropelException;
  * @method     ChildOptionFileQuery orderByStoredName($order = Criteria::ASC) Order by the stored_name column
  * @method     ChildOptionFileQuery orderByMimeType($order = Criteria::ASC) Order by the mime_type column
  * @method     ChildOptionFileQuery orderBySize($order = Criteria::ASC) Order by the size column
+ * @method     ChildOptionFileQuery orderBySender($order = Criteria::ASC) Order by the sender column
  * @method     ChildOptionFileQuery orderByCreatedAt($order = Criteria::ASC) Order by the created_at column
  * @method     ChildOptionFileQuery orderByUpdatedAt($order = Criteria::ASC) Order by the updated_at column
  *
@@ -36,6 +37,7 @@ use Propel\Runtime\Exception\PropelException;
  * @method     ChildOptionFileQuery groupByStoredName() Group by the stored_name column
  * @method     ChildOptionFileQuery groupByMimeType() Group by the mime_type column
  * @method     ChildOptionFileQuery groupBySize() Group by the size column
+ * @method     ChildOptionFileQuery groupBySender() Group by the sender column
  * @method     ChildOptionFileQuery groupByCreatedAt() Group by the created_at column
  * @method     ChildOptionFileQuery groupByUpdatedAt() Group by the updated_at column
  *
@@ -79,6 +81,7 @@ use Propel\Runtime\Exception\PropelException;
  * @method     ChildOptionFile|null findOneByStoredName(string $stored_name) Return the first ChildOptionFile filtered by the stored_name column
  * @method     ChildOptionFile|null findOneByMimeType(string $mime_type) Return the first ChildOptionFile filtered by the mime_type column
  * @method     ChildOptionFile|null findOneBySize(int $size) Return the first ChildOptionFile filtered by the size column
+ * @method     ChildOptionFile|null findOneBySender(string $sender) Return the first ChildOptionFile filtered by the sender column
  * @method     ChildOptionFile|null findOneByCreatedAt(string $created_at) Return the first ChildOptionFile filtered by the created_at column
  * @method     ChildOptionFile|null findOneByUpdatedAt(string $updated_at) Return the first ChildOptionFile filtered by the updated_at column
  *
@@ -92,6 +95,7 @@ use Propel\Runtime\Exception\PropelException;
  * @method     ChildOptionFile requireOneByStoredName(string $stored_name) Return the first ChildOptionFile filtered by the stored_name column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionFile requireOneByMimeType(string $mime_type) Return the first ChildOptionFile filtered by the mime_type column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionFile requireOneBySize(int $size) Return the first ChildOptionFile filtered by the size column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
+ * @method     ChildOptionFile requireOneBySender(string $sender) Return the first ChildOptionFile filtered by the sender column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionFile requireOneByCreatedAt(string $created_at) Return the first ChildOptionFile filtered by the created_at column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionFile requireOneByUpdatedAt(string $updated_at) Return the first ChildOptionFile filtered by the updated_at column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  *
@@ -112,6 +116,8 @@ use Propel\Runtime\Exception\PropelException;
  * @psalm-method Collection&\Traversable<ChildOptionFile> findByMimeType(string|array<string> $mime_type) Return ChildOptionFile objects filtered by the mime_type column
  * @method     ChildOptionFile[]|Collection findBySize(int|array<int> $size) Return ChildOptionFile objects filtered by the size column
  * @psalm-method Collection&\Traversable<ChildOptionFile> findBySize(int|array<int> $size) Return ChildOptionFile objects filtered by the size column
+ * @method     ChildOptionFile[]|Collection findBySender(string|array<string> $sender) Return ChildOptionFile objects filtered by the sender column
+ * @psalm-method Collection&\Traversable<ChildOptionFile> findBySender(string|array<string> $sender) Return ChildOptionFile objects filtered by the sender column
  * @method     ChildOptionFile[]|Collection findByCreatedAt(string|array<string> $created_at) Return ChildOptionFile objects filtered by the created_at column
  * @psalm-method Collection&\Traversable<ChildOptionFile> findByCreatedAt(string|array<string> $created_at) Return ChildOptionFile objects filtered by the created_at column
  * @method     ChildOptionFile[]|Collection findByUpdatedAt(string|array<string> $updated_at) Return ChildOptionFile objects filtered by the updated_at column
@@ -215,7 +221,7 @@ abstract class OptionFileQuery extends ModelCriteria
      */
     protected function findPkSimple($key, ConnectionInterface $con)
     {
-        $sql = 'SELECT `id`, `token`, `option_id`, `original_name`, `stored_name`, `mime_type`, `size`, `created_at`, `updated_at` FROM `option_file` WHERE `id` = :p0';
+        $sql = 'SELECT `id`, `token`, `option_id`, `original_name`, `stored_name`, `mime_type`, `size`, `sender`, `created_at`, `updated_at` FROM `option_file` WHERE `id` = :p0';
         try {
             $stmt = $con->prepare($sql);
             $stmt->bindValue(':p0', $key, PDO::PARAM_INT);
@@ -548,6 +554,34 @@ abstract class OptionFileQuery extends ModelCriteria
         }
 
         $this->addUsingAlias(OptionFileTableMap::COL_SIZE, $size, $comparison);
+
+        return $this;
+    }
+
+    /**
+     * Filter the query on the sender column
+     *
+     * Example usage:
+     * <code>
+     * $query->filterBySender('fooValue');   // WHERE sender = 'fooValue'
+     * $query->filterBySender('%fooValue%', Criteria::LIKE); // WHERE sender LIKE '%fooValue%'
+     * $query->filterBySender(['foo', 'bar']); // WHERE sender IN ('foo', 'bar')
+     * </code>
+     *
+     * @param string|string[] $sender The value to use as filter.
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterBySender($sender = null, ?string $comparison = null)
+    {
+        if (null === $comparison) {
+            if (is_array($sender)) {
+                $comparison = Criteria::IN;
+            }
+        }
+
+        $this->addUsingAlias(OptionFileTableMap::COL_SENDER, $sender, $comparison);
 
         return $this;
     }

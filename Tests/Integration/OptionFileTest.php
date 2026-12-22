@@ -24,8 +24,10 @@ use Option\Service\File\OptionFileAccess;
 use Option\Service\File\OptionFilePolicy;
 use Option\Service\File\OptionFilePurger;
 use Option\Service\File\OptionFileRoom;
+use Option\Service\File\OptionFileSender;
 use Option\Service\File\OptionFileStorage;
 use Option\Service\File\OptionUploadLimiter;
+use Option\Service\Front\CartOptionRows;
 use Option\Tests\Support\OptionFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -182,25 +184,56 @@ final class OptionFileTest extends ActionIntegrationTestCase
         self::assertFileExists($this->storage->path($left), 'the customer may put the line back');
     }
 
-    public function testTheFilesNobodyHoldsNeverTakeMoreThanTheLimitOfTheShop(): void
+    public function testTheFilesWithoutAnOrderNeverTakeMoreThanTheLimitOfTheShop(): void
     {
         Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_UNUSED_VOLUME, '1');
         $purger = new OptionFilePurger($this->storage);
         $room = new OptionFileRoom(new OptionFilePolicy(), $purger);
         $megabyte = 1024 * 1024;
-        [$product, $held, $option] = $this->productWithAFile();
-        $this->addToCart($this->factory->cart(), $product, [$option->getId() => $held->getToken()]);
         $waiting = $this->storedFile('waiting.pdf');
-        OptionFileQuery::create()->filterById([$held->getId(), $waiting->getId()])->update(['Size' => $megabyte]);
+        OptionFileQuery::create()->filterById($waiting->getId())->update(['Size' => $megabyte]);
 
         self::assertFalse($room->accepts(1), 'a waiting file takes all the room');
         self::assertFileExists($this->storage->path($waiting));
 
         OptionFileQuery::create()->filterById($waiting->getId())->update(['CreatedAt' => new \DateTime('-3 hours')]);
 
-        self::assertTrue($room->accepts($megabyte), 'the old files make room, the ones of a cart take none');
+        self::assertTrue($room->accepts($megabyte), 'the old files make room');
         self::assertFileDoesNotExist($this->storage->path($waiting));
         self::assertFalse($room->accepts($megabyte + 1));
+    }
+
+    public function testAFileOfACartWithoutOrderCountsInTheLimitOfTheShop(): void
+    {
+        Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_UNUSED_VOLUME, '1');
+        $room = new OptionFileRoom(new OptionFilePolicy(), new OptionFilePurger($this->storage));
+        [$product, $file, $option] = $this->productWithAFile();
+        $line = $this->addToCart($this->factory->cart(), $product, [$option->getId() => $file->getToken()]);
+        OptionFileQuery::create()->filterById($file->getId())->update(['Size' => 1024 * 1024]);
+
+        self::assertFalse($room->accepts(1), 'a cart costs a visitor nothing');
+
+        $orderProduct = $this->factory->orderProduct($this->factory->order($this->factory->customer($this->factory->customerTitle())));
+        $this->getService(CartOptionRows::class)->copyToOrder((int) $line->getId(), (int) $orderProduct->getId());
+
+        self::assertTrue($room->accepts(1), 'the files of an order are kept whatever they take');
+    }
+
+    public function testAnAddressIsGivenItsOwnShareOfTheRoom(): void
+    {
+        Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_SENDER_VOLUME, '1');
+        $room = new OptionFileRoom(new OptionFilePolicy(), new OptionFilePurger($this->storage));
+        $sender = $this->getService(OptionFileSender::class);
+        $option = $this->optionOf($this->product(10), OptionInputType::File);
+        $file = $this->storage->store($this->upload('plan.pdf', self::PDF), $option, $sender->fingerprint('2001:db8:1:2::1'));
+        OptionFileQuery::create()->filterById($file->getId())->update(['Size' => 1024 * 1024]);
+
+        self::assertFalse($room->acceptsFrom($sender->fingerprint('2001:db8:1:2:ffff::1'), 1), 'the same /64');
+        self::assertTrue($room->acceptsFrom($sender->fingerprint('2001:db8:1:3::1'), 1), 'another address still sends');
+        self::assertStringNotContainsString('2001', (string) $file->getSender(), 'the address itself is not kept');
+
+        OptionFileQuery::create()->filterById($file->getId())->update(['CreatedAt' => new \DateTime('-25 hours')]);
+        self::assertTrue($room->acceptsFrom($sender->fingerprint('2001:db8:1:2::1'), 1));
     }
 
     public function testAnAddressSendsSoManyFilesAndAnIpv6NetworkIsOneAddress(): void

@@ -18,6 +18,7 @@ use Option\Option;
 use Option\Service\File\OptionFilePolicy;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Mime\MimeTypes;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -41,7 +42,25 @@ class OptionFileSettingsForm extends BaseForm
         $this->formBuilder
             ->add('extensions', TextType::class, ['constraints' => [new NotBlank(), new Callback($this->checkExtensions(...))]])
             ->add('max_size', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100)]])
-            ->add('max_unused_volume', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100000)]]);
+            ->add('max_unused_volume', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100000), new Callback($this->checkRoomForOneFile(...))]])
+            ->add('max_sender_volume', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100000), new Callback($this->checkRoomForOneFile(...))]]);
+    }
+
+    /**
+     * Under the size of the largest file, the limit would refuse files the shop says it takes.
+     */
+    private function checkRoomForOneFile(?int $value, ExecutionContextInterface $context): void
+    {
+        $form = $context->getObject();
+        $maxSize = $form instanceof FormInterface ? $form->getParent()?->get('max_size')->getData() : null;
+
+        if (null !== $value && null !== $maxSize && $value < $maxSize) {
+            $context->addViolation(Translator::getInstance()->trans(
+                'This limit cannot be under the size of the largest file, %limit% MB.',
+                ['%limit%' => $maxSize],
+                Option::DOMAIN_NAME,
+            ));
+        }
     }
 
     /**

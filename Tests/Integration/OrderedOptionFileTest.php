@@ -132,12 +132,29 @@ final class OrderedOptionFileTest extends WebIntegrationTestCase
         self::assertSame(404, $this->client->getResponse()->getStatusCode());
     }
 
+    public function testAnAddressThatSentTooMuchIsRefusedAlone(): void
+    {
+        $option = $this->optionOf($this->product(10), OptionInputType::File);
+        $path = '/option/'.$option->getId().'/file';
+        $this->client->request('POST', $path, files: ['file' => $this->upload()]);
+        $this->file = OptionFileQuery::create()->findOneByToken(json_decode((string) $this->client->getResponse()->getContent(), true)['token']);
+        OptionFileQuery::create()->filterById($this->file->getId())->update(['Size' => 50 * 1024 ** 2]);
+
+        $this->client->request('POST', $path, files: ['file' => $this->upload()]);
+        self::assertSame(429, $this->client->getResponse()->getStatusCode());
+        self::assertSame('You have sent too many files today, please try again tomorrow.', json_decode((string) $this->client->getResponse()->getContent(), true)['error']);
+
+        $this->client->request('POST', $path, files: ['file' => $this->upload()], server: ['REMOTE_ADDR' => '192.0.2.'.random_int(1, 254)]);
+        self::assertSame(201, $this->client->getResponse()->getStatusCode());
+        $this->getService(OptionFileStorage::class)->delete(OptionFileQuery::create()->findOneByToken(json_decode((string) $this->client->getResponse()->getContent(), true)['token']));
+    }
+
     public function testAFileIsRefusedWhenTooManyWait(): void
     {
         $option = $this->optionOf($this->product(10), OptionInputType::File);
         $this->client->request('POST', '/option/'.$option->getId().'/file', files: ['file' => $this->upload()]);
         $this->file = OptionFileQuery::create()->findOneByToken(json_decode((string) $this->client->getResponse()->getContent(), true)['token']);
-        OptionFileQuery::create()->filterById($this->file->getId())->update(['Size' => 1024 ** 3]);
+        OptionFileQuery::create()->filterById($this->file->getId())->update(['Size' => 1024 ** 3, 'Sender' => null]);
 
         $this->client->request('POST', '/option/'.$option->getId().'/file', files: ['file' => $this->upload()]);
 

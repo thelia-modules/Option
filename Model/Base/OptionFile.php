@@ -122,6 +122,13 @@ abstract class OptionFile implements ActiveRecordInterface
     protected ?int $size = null;
 
     /**
+     * The value for the sender field.
+     *
+     * @var        string|null
+     */
+    protected ?string $sender = null;
+
+    /**
      * The value for the created_at field.
      *
      * @var        DateTime|null
@@ -471,6 +478,16 @@ abstract class OptionFile implements ActiveRecordInterface
     }
 
     /**
+     * Get the [sender] column value.
+     *
+     * @return string|null
+     */
+    public function getSender(): ?string
+    {
+        return $this->sender;
+    }
+
+    /**
      * Get the [optionally formatted] temporal [created_at] column value.
      *
      *
@@ -659,6 +676,26 @@ abstract class OptionFile implements ActiveRecordInterface
     }
 
     /**
+     * Set the value of [sender] column.
+     *
+     * @param string|null $v New value
+     * @return $this The current object (for fluent API support)
+     */
+    public function setSender(?string $v = null): static
+    {
+        if ($v !== null) {
+            $v = (string) $v;
+        }
+
+        if ($this->sender !== $v) {
+            $this->sender = $v;
+            $this->modifiedColumns[OptionFileTableMap::COL_SENDER] = true;
+        }
+
+        return $this;
+    }
+
+    /**
      * Sets the value of [created_at] column to a normalized version of the date/time value specified.
      *
      * @param string|integer|\DateTimeInterface|null $v string, integer (timestamp), or \DateTimeInterface value.
@@ -759,13 +796,16 @@ abstract class OptionFile implements ActiveRecordInterface
             $col = $row[TableMap::TYPE_NUM == $indexType ? 6 + $startcol : OptionFileTableMap::translateFieldName('Size', TableMap::TYPE_PHPNAME, $indexType)];
             $this->size = (null !== $col) ? (int) $col : null;
 
-            $col = $row[TableMap::TYPE_NUM == $indexType ? 7 + $startcol : OptionFileTableMap::translateFieldName('CreatedAt', TableMap::TYPE_PHPNAME, $indexType)];
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 7 + $startcol : OptionFileTableMap::translateFieldName('Sender', TableMap::TYPE_PHPNAME, $indexType)];
+            $this->sender = (null !== $col) ? (string) $col : null;
+
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 8 + $startcol : OptionFileTableMap::translateFieldName('CreatedAt', TableMap::TYPE_PHPNAME, $indexType)];
             if ($col === '0000-00-00 00:00:00') {
                 $col = null;
             }
             $this->created_at = (null !== $col) ? PropelDateTime::newInstance($col, null, 'DateTime') : null;
 
-            $col = $row[TableMap::TYPE_NUM == $indexType ? 8 + $startcol : OptionFileTableMap::translateFieldName('UpdatedAt', TableMap::TYPE_PHPNAME, $indexType)];
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 9 + $startcol : OptionFileTableMap::translateFieldName('UpdatedAt', TableMap::TYPE_PHPNAME, $indexType)];
             if ($col === '0000-00-00 00:00:00') {
                 $col = null;
             }
@@ -778,7 +818,7 @@ abstract class OptionFile implements ActiveRecordInterface
                 $this->ensureConsistency();
             }
 
-            return $startcol + 9; // 9 = OptionFileTableMap::NUM_HYDRATE_COLUMNS.
+            return $startcol + 10; // 10 = OptionFileTableMap::NUM_HYDRATE_COLUMNS.
 
         } catch (Exception $e) {
             throw new PropelException(sprintf('Error populating %s object', '\\Option\\Model\\OptionFile'), 0, $e);
@@ -1049,6 +1089,9 @@ abstract class OptionFile implements ActiveRecordInterface
         if ($this->isColumnModified(OptionFileTableMap::COL_SIZE)) {
             $modifiedColumns[':p' . $index++]  = '`size`';
         }
+        if ($this->isColumnModified(OptionFileTableMap::COL_SENDER)) {
+            $modifiedColumns[':p' . $index++]  = '`sender`';
+        }
         if ($this->isColumnModified(OptionFileTableMap::COL_CREATED_AT)) {
             $modifiedColumns[':p' . $index++]  = '`created_at`';
         }
@@ -1092,6 +1135,10 @@ abstract class OptionFile implements ActiveRecordInterface
                         break;
                     case '`size`':
                         $stmt->bindValue($identifier, $this->size, PDO::PARAM_INT);
+
+                        break;
+                    case '`sender`':
+                        $stmt->bindValue($identifier, $this->sender, PDO::PARAM_STR);
 
                         break;
                     case '`created_at`':
@@ -1186,9 +1233,12 @@ abstract class OptionFile implements ActiveRecordInterface
                 return $this->getSize();
 
             case 7:
-                return $this->getCreatedAt();
+                return $this->getSender();
 
             case 8:
+                return $this->getCreatedAt();
+
+            case 9:
                 return $this->getUpdatedAt();
 
             default:
@@ -1226,15 +1276,16 @@ abstract class OptionFile implements ActiveRecordInterface
             $keys[4] => $this->getStoredName(),
             $keys[5] => $this->getMimeType(),
             $keys[6] => $this->getSize(),
-            $keys[7] => $this->getCreatedAt(),
-            $keys[8] => $this->getUpdatedAt(),
+            $keys[7] => $this->getSender(),
+            $keys[8] => $this->getCreatedAt(),
+            $keys[9] => $this->getUpdatedAt(),
         ];
-        if ($result[$keys[7]] instanceof \DateTimeInterface) {
-            $result[$keys[7]] = $result[$keys[7]]->format('Y-m-d H:i:s.u');
-        }
-
         if ($result[$keys[8]] instanceof \DateTimeInterface) {
             $result[$keys[8]] = $result[$keys[8]]->format('Y-m-d H:i:s.u');
+        }
+
+        if ($result[$keys[9]] instanceof \DateTimeInterface) {
+            $result[$keys[9]] = $result[$keys[9]]->format('Y-m-d H:i:s.u');
         }
 
         $virtualColumns = $this->virtualColumns;
@@ -1331,9 +1382,12 @@ abstract class OptionFile implements ActiveRecordInterface
                 $this->setSize($value);
                 break;
             case 7:
-                $this->setCreatedAt($value);
+                $this->setSender($value);
                 break;
             case 8:
+                $this->setCreatedAt($value);
+                break;
+            case 9:
                 $this->setUpdatedAt($value);
                 break;
         } // switch()
@@ -1384,10 +1438,13 @@ abstract class OptionFile implements ActiveRecordInterface
             $this->setSize($arr[$keys[6]]);
         }
         if (array_key_exists($keys[7], $arr)) {
-            $this->setCreatedAt($arr[$keys[7]]);
+            $this->setSender($arr[$keys[7]]);
         }
         if (array_key_exists($keys[8], $arr)) {
-            $this->setUpdatedAt($arr[$keys[8]]);
+            $this->setCreatedAt($arr[$keys[8]]);
+        }
+        if (array_key_exists($keys[9], $arr)) {
+            $this->setUpdatedAt($arr[$keys[9]]);
         }
 
         return $this;
@@ -1452,6 +1509,9 @@ abstract class OptionFile implements ActiveRecordInterface
         }
         if ($this->isColumnModified(OptionFileTableMap::COL_SIZE)) {
             $criteria->add(OptionFileTableMap::COL_SIZE, $this->size);
+        }
+        if ($this->isColumnModified(OptionFileTableMap::COL_SENDER)) {
+            $criteria->add(OptionFileTableMap::COL_SENDER, $this->sender);
         }
         if ($this->isColumnModified(OptionFileTableMap::COL_CREATED_AT)) {
             $criteria->add(OptionFileTableMap::COL_CREATED_AT, $this->created_at);
@@ -1553,6 +1613,7 @@ abstract class OptionFile implements ActiveRecordInterface
         $copyObj->setStoredName($this->getStoredName());
         $copyObj->setMimeType($this->getMimeType());
         $copyObj->setSize($this->getSize());
+        $copyObj->setSender($this->getSender());
         $copyObj->setCreatedAt($this->getCreatedAt());
         $copyObj->setUpdatedAt($this->getUpdatedAt());
 
@@ -2027,6 +2088,7 @@ abstract class OptionFile implements ActiveRecordInterface
         $this->stored_name = null;
         $this->mime_type = null;
         $this->size = null;
+        $this->sender = null;
         $this->created_at = null;
         $this->updated_at = null;
         $this->alreadyInSave = false;
