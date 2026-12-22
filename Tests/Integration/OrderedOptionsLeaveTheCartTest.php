@@ -38,6 +38,7 @@ use Thelia\Model\Order;
 use Thelia\Model\OrderProduct;
 use Thelia\Model\OrderProductQuery;
 use Thelia\Model\OrderQuery;
+use Thelia\Model\OrderStatusQuery;
 use Thelia\Model\Product;
 use Thelia\Test\ActionIntegrationTestCase;
 
@@ -175,6 +176,20 @@ final class OrderedOptionsLeaveTheCartTest extends ActionIntegrationTestCase
 
         self::assertNotSame((int) $order->getId(), (int) $second->getId());
         self::assertSame(['Bob'], $this->answersOf($second));
+    }
+
+    public function testAnUnpaidOrderInAStatusOfTheShopIsNotPresentedAgainEither(): void
+    {
+        $this->letThePaymentBeRetried();
+        $order = $this->placeOrder($this->cart);
+        OrderQuery::create()->filterById($order->getId())->update(['StatusId' => $this->factory->orderStatus()->getId()]);
+        OrderTableMap::clearInstancePool();
+        (new \ReflectionProperty(OrderStatusQuery::class, 'statusIdListsCache'))->setValue(null, []);
+        self::assertSame((int) $order->getId(), (int) $this->placeOrder($this->cart)->getId(), 'the core takes it for an unpaid order');
+
+        $this->changeTheAnswer('Bob');
+
+        self::assertNotSame((int) $order->getId(), (int) $this->placeOrder($this->cart)->getId());
     }
 
     private function letThePaymentBeRetried(): void

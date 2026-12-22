@@ -41,7 +41,7 @@ final readonly class UnpaidOrderOfCart
 
         OrderQuery::create()
             ->filterByCartId($cartId)
-            ->filterByStatusId(OrderStatusQuery::getNotPaidStatus()?->getId())
+            ->filterByStatusId(OrderStatusQuery::getNotPaidStatusIdList(), Criteria::IN)
             ->filterByCartFingerprint(null, Criteria::ISNOTNULL)
             ->update(['CartFingerprint' => null]);
     }
