@@ -29,7 +29,10 @@ use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Form\Definition\FrontForm;
 use Thelia\Model\CartItem;
 use Thelia\Model\CartItemQuery;
+use Thelia\Model\PriceList;
+use Thelia\Model\PriceListItem;
 use Thelia\Model\Product;
+use Thelia\Model\ProductPriceQuery;
 use Thelia\Test\ActionIntegrationTestCase;
 
 /**
@@ -167,21 +170,63 @@ final class OptionAnswersInCartTest extends ActionIntegrationTestCase
         $option = $this->optionOf($product, OptionInputType::Text, 5);
         $answer = [$option->getId() => 'Anna'];
 
-        $form = $this->cartForm($product);
-        $form->submit([
-            'product' => $product->getId(),
-            'product_sale_elements_id' => $this->saleElementOf($product)->getId(),
-            'quantity' => 1,
-            'options' => $answer,
-        ], false);
-        $priceWithAnswers = $form->createView()['options']->vars['price_with_answers'];
+        $priceWithAnswers = $this->priceWithAnswers($product, $answer);
 
-        self::assertInstanceOf(\Closure::class, $priceWithAnswers);
         self::assertEqualsWithDelta(
             (float) $this->addToCart($this->factory->cart(), $product, $answer)->getPrice(),
             $priceWithAnswers(10.0, false),
             0.00001,
         );
+    }
+
+    /**
+     * The surcharge of a tier is a share of the price of the tier; the struck price gets the
+     * surcharge of the price charged, since a line of the cart has only one.
+     */
+    public function testAShareOfThePriceFollowsTheTierAndThePromotion(): void
+    {
+        $product = $this->product(100);
+        $option = $this->optionOf($product, OptionInputType::Text, percentage: 10);
+        $answer = [$option->getId() => 'Anna'];
+        $priceList = (new PriceList())->setCode('option-tiers')->setCurrencyId($this->factory->currency()->getId())->setForEveryone(1);
+        $priceList->save();
+        (new PriceListItem())->setPriceListId($priceList->getId())->setProductSaleElementsId($this->saleElementOf($product)->getId())
+            ->setMinQuantity(10)->setPrice('80')->save();
+
+        $priceWithAnswers = $this->priceWithAnswers($product, $answer);
+
+        $line = $this->addToCart($this->factory->cart(), $product, $answer, 10);
+        self::assertEqualsWithDelta(88.0, (float) $line->getPrice(), 0.00001);
+        self::assertEqualsWithDelta(88.0, $priceWithAnswers(80.0, false), 0.00001);
+        self::assertEqualsWithDelta(110.0, $priceWithAnswers(100.0, false), 0.00001);
+
+        $promotion = $this->product(100);
+        $this->saleElementOf($promotion)->setPromo(1)->save();
+        ProductPriceQuery::create()->findOneByProductSaleElementsId($this->saleElementOf($promotion)->getId())->setPromoPrice('80')->save();
+        $option = $this->optionOf($promotion, OptionInputType::Text, percentage: 10);
+        $answer = [$option->getId() => 'Anna'];
+
+        $priceWithAnswers = $this->priceWithAnswers($promotion, $answer);
+        $line = $this->addToCart($this->factory->cart(), $promotion, $answer);
+        self::assertEqualsWithDelta((float) $line->getPromoPrice(), $priceWithAnswers(80.0, false), 0.00001);
+        self::assertEqualsWithDelta(108.0, (float) $line->getPrice(), 0.00001);
+        self::assertEqualsWithDelta(108.0, $priceWithAnswers(100.0, false, 80.0), 0.00001);
+    }
+
+    /**
+     * @param array<int, mixed> $answers
+     */
+    private function priceWithAnswers(Product $product, array $answers): \Closure
+    {
+        $form = $this->cartForm($product);
+        $form->submit([
+            'product' => $product->getId(),
+            'product_sale_elements_id' => $this->saleElementOf($product)->getId(),
+            'quantity' => 1,
+            'options' => $answers,
+        ], false);
+
+        return $form->createView()['options']->vars['price_with_answers'];
     }
 
     public function testARemovedLinePutBackFindsItsOptionsAgain(): void

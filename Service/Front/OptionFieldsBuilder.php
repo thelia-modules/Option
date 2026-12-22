@@ -22,7 +22,6 @@ use Option\Model\OptionFileQuery;
 use Option\Model\OptionProductQuery;
 use Option\Option as OptionModule;
 use Option\Service\File\OptionFilePolicy;
-use Option\Service\HostLinePricer;
 use Option\Service\OptionPricer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -38,8 +37,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Model\Currency;
-use Thelia\Model\Customer;
-use Thelia\Model\ProductSaleElementsQuery;
+use Thelia\Model\Product;
+use Thelia\Model\ProductQuery;
 
 /**
  * Turns the options of a product into the fields of a form: one field per option, named
@@ -53,7 +52,6 @@ final readonly class OptionFieldsBuilder
         private ProductOptionsService $productOptions,
         private OptionSelectionValidator $validator,
         private OptionPricer $optionPricer,
-        private HostLinePricer $hostLinePricer,
         private OptionFilePolicy $filePolicy,
         private UrlGeneratorInterface $urlGenerator,
         private RequestStack $requestStack,
@@ -80,7 +78,7 @@ final readonly class OptionFieldsBuilder
             // Handed to the widget so it can print a price and a description beside each
             // field without going back to the database.
             'option_rows' => $rows,
-            'price_with_answers' => fn (FormInterface $fieldset): \Closure => $this->pricing($this->supplementOf($fieldset, $productId, $rows)),
+            'price_with_answers' => fn (FormInterface $fieldset): \Closure => $this->pricing($productId, $this->validAnswersOf($fieldset, $rows)),
         ]);
 
         $fieldset = $builder->get(self::FIELDSET_NAME);
@@ -194,24 +192,47 @@ final readonly class OptionFieldsBuilder
     }
 
     /**
-     * @param array{untaxed: float, taxed: float} $supplement
+     * What a price of the page becomes with the answers given so far, for the page to show what
+     * the cart will charge. A surcharge in percent follows the price it is given: the one of a
+     * quantity tier is not the one of a single unit.
      *
-     * @return \Closure(float, bool): float a unit price of the product, taxes included or not, once the answers are counted
+     * @param array<int, true|string> $answers answer by option id
+     *
+     * @return \Closure(float, bool, ?float=): float a unit price of the product, taxes included or not; the
+     *                                               third argument is the price charged when the first is struck
      */
-    private function pricing(array $supplement): \Closure
+    private function pricing(int $productId, array $answers): \Closure
     {
-        return static fn (float $price, bool $taxed): float => $price + ($taxed ? $supplement['taxed'] : $supplement['untaxed']);
+        $product = [] === $answers ? null : ProductQuery::create()->findPk($productId);
+
+        if (!$product instanceof Product) {
+            return static fn (float $price, bool $taxed, ?float $chargedPrice = null): float => $price;
+        }
+
+        $options = OptionProductQuery::create()->findPks(array_keys($answers));
+        $currency = $this->currentSession()?->getCurrency() ?? Currency::getDefaultCurrency();
+
+        return function (float $price, bool $taxed, ?float $chargedPrice = null) use ($product, $options, $answers, $currency): float {
+            $chargedPrice ??= $price;
+            $hostPrice = $taxed ? $this->optionPricer->untaxedOn($product, $chargedPrice) : $chargedPrice;
+            $supplement = 0.0;
+
+            foreach ($options as $option) {
+                $supplement += $this->optionPricer->taxedSurcharge($option, $answers[(int) $option->getId()], $currency, $hostPrice);
+            }
+
+            return $price + ($taxed ? $supplement : $this->optionPricer->untaxedOn($product, $supplement));
+        };
     }
 
     /**
-     * What the answers given so far add to the unit price of the product, for the page to
-     * show the price the cart will charge. An answer the cart would refuse adds nothing.
+     * An answer the cart would refuse adds nothing to the price.
      *
      * @param list<array<string, mixed>> $rows
      *
-     * @return array{untaxed: float, taxed: float}
+     * @return array<int, true|string> answer by option id
      */
-    private function supplementOf(FormInterface $fieldset, int $productId, array $rows): array
+    private function validAnswersOf(FormInterface $fieldset, array $rows): array
     {
         $answers = [];
 
@@ -223,36 +244,7 @@ final readonly class OptionFieldsBuilder
             }
         }
 
-        if ([] === $answers) {
-            return ['untaxed' => 0.0, 'taxed' => 0.0];
-        }
-
-        $form = $fieldset->getParent();
-        $saleElementId = $form?->has('product_sale_elements_id') ? (int) $form->get('product_sale_elements_id')->getData() : 0;
-        $quantity = $form?->has('quantity') ? $form->get('quantity')->getData() : 1;
-        $saleElement = ProductSaleElementsQuery::create()->filterByProductId($productId)->findOneById($saleElementId);
-
-        if (null === $saleElement) {
-            return ['untaxed' => 0.0, 'taxed' => 0.0];
-        }
-
-        $session = $this->currentSession();
-        $currency = $session?->getCurrency() ?? Currency::getDefaultCurrency();
-        $customer = $session?->getCustomerUser();
-        $hostPrice = $this->hostLinePricer->forSaleElement(
-            $saleElement,
-            is_numeric($quantity) ? (float) $quantity : 1.0,
-            $currency,
-            $customer instanceof Customer ? $customer : null,
-        );
-
-        $taxed = 0.0;
-
-        foreach (OptionProductQuery::create()->findPks(array_keys($answers)) as $option) {
-            $taxed += $this->optionPricer->taxedSurcharge($option, $answers[(int) $option->getId()], $currency, $hostPrice?->charged() ?? 0.0);
-        }
-
-        return ['untaxed' => $this->optionPricer->untaxedOn($saleElement->getProduct(), $taxed), 'taxed' => $taxed];
+        return $answers;
     }
 
     private function currentSession(): ?Session

@@ -105,7 +105,9 @@ with the templates in `templates/theme_hook/`:
 A theme needs two things to follow the options:
 
 - the `options` field of the form has a `price_with_answers` variable in its view, a closure
-  `(float $price, bool $taxed): float` that returns a unit price once the answers are counted;
+  `(float $price, bool $taxed, ?float $chargedPrice = null): float` that returns a unit price
+  once the answers are counted, for the price, each quantity tier and the struck price (give
+  the price charged as the third argument then: a surcharge in percent follows it);
 - to put a removed line back with its options, submit the add-to-cart form with
   `restored_cart_item_id`, the id the line had.
 

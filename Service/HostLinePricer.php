@@ -21,7 +21,6 @@ use Thelia\Model\CartItem;
 use Thelia\Model\CartItemQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\Customer;
-use Thelia\Model\ProductSaleElements;
 
 /**
  * What the shop charges for a line before its options.
@@ -65,19 +64,6 @@ final readonly class HostLinePricer
         }
 
         return $this->price($copies, $currency, $customer);
-    }
-
-    /**
-     * @throws PropelException
-     */
-    public function forSaleElement(ProductSaleElements $saleElement, float $quantity, Currency $currency, ?Customer $customer): ?HostPrice
-    {
-        $line = (new CartItem())
-            ->setProductId($saleElement->getProductId())
-            ->setProductSaleElementsId($saleElement->getId());
-        $line->setQuantity($quantity > 0 ? $quantity : 1);
-
-        return $this->price([$line], $currency, $customer)[0] ?? null;
     }
 
     /**
