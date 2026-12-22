@@ -14,17 +14,12 @@ declare(strict_types=1);
 
 namespace Option\EventListeners;
 
-use Option\Form\Type\OptionGroupType;
-use Option\Option as OptionModule;
-use Option\Service\Front\ProductOptionsService;
+use Option\Service\Front\OptionFieldsBuilder;
+use Option\Service\Front\RemovedLineOptions;
 use Option\Service\Front\SelectedOptionsStore;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
-use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Event\TheliaFormEvent;
 use Thelia\Form\CartAdd;
@@ -44,13 +39,15 @@ use Thelia\Form\CartAdd;
 final readonly class CartAddFormListener implements EventSubscriberInterface
 {
     /** Name of the fieldset added to the form: thelia_cart_add[options][<optionId>]. */
-    public const FIELDSET_NAME = 'options';
+    public const FIELDSET_NAME = OptionFieldsBuilder::FIELDSET_NAME;
+
+    /** Submitted beside the form by a theme putting a removed line back: the id that line had. */
+    public const RESTORED_LINE_FIELD = 'restored_cart_item_id';
 
     public function __construct(
-        private ProductOptionsService $productOptions,
+        private OptionFieldsBuilder $optionFields,
         private SelectedOptionsStore $store,
-        // Thelia's own Translator: the only one carrying the module catalogues.
-        private TranslatorInterface $translator,
+        private RemovedLineOptions $removedLineOptions,
     ) {
     }
 
@@ -67,41 +64,15 @@ final readonly class CartAddFormListener implements EventSubscriberInterface
     {
         $builder = $event->getForm()->getFormBuilder();
 
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, $this->restoreRemovedLine(...));
+
         // The theme builds the form with the product it is showing. A form built without
         // one (an empty form for a listing, say) gets no fieldset rather than a guess.
         $data = $builder->getData();
         $productId = \is_array($data) ? (int) ($data['product'] ?? 0) : 0;
 
-        if ($productId <= 0) {
+        if ($productId <= 0 || !$this->optionFields->addTo($builder, $productId)) {
             return;
-        }
-
-        $options = $this->productOptions->forProduct($productId);
-
-        if ([] === $options) {
-            return;
-        }
-
-        $builder->add(self::FIELDSET_NAME, OptionGroupType::class, [
-            'group_label' => $this->translator->trans('Available options', [], OptionModule::DOMAIN_NAME),
-            // Handed to the widget so it can print a price and a description beside each
-            // field without going back to the database.
-            'option_rows' => $options,
-        ]);
-
-        $fieldset = $builder->get(self::FIELDSET_NAME);
-
-        foreach ($options as $option) {
-            $fieldset->add(
-                (string) $option['id'],
-                $option['customizable'] ? TextType::class : CheckboxType::class,
-                [
-                    'required' => false,
-                    'label' => $option['customizable'] ? false : ($option['title'] ?: $option['ref']),
-                    // A free text is capped; a ticked box carries nothing to measure.
-                    'constraints' => $option['customizable'] ? [new Length(max: 50)] : [],
-                ]
-            );
         }
 
         // Read once the whole form is bound, so the values are the submitted ones rather
@@ -115,5 +86,21 @@ final readonly class CartAddFormListener implements EventSubscriberInterface
                 $this->store->set($productId, $fieldset->getData() ?? []);
             }
         );
+    }
+
+    private function restoreRemovedLine(FormEvent $formEvent): void
+    {
+        $data = $formEvent->getData();
+
+        if (!\is_array($data) || !isset($data[self::RESTORED_LINE_FIELD])) {
+            return;
+        }
+
+        $productId = (int) ($data['product'] ?? 0);
+        $answers = $this->removedLineOptions->recall((int) $data[self::RESTORED_LINE_FIELD], $productId);
+
+        if (null !== $answers) {
+            $this->store->set($productId, $answers);
+        }
     }
 }

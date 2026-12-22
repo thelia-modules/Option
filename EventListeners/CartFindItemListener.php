@@ -16,11 +16,13 @@ namespace Option\EventListeners;
 
 use Option\Model\OptionCartItemOrderProductQuery;
 use Option\Model\ProductAvailableOptionQuery;
+use Option\Service\Front\OptionAnswer;
 use Option\Service\Front\SelectedOptionsStore;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Thelia\Core\Event\Cart\CartEvent;
 use Thelia\Core\Event\TheliaEvents;
+use Thelia\Model\CartItem;
 use Thelia\Model\CartItemQuery;
 
 /**
@@ -66,6 +68,10 @@ final readonly class CartFindItemListener implements EventSubscriberInterface
             ->find();
 
         foreach ($candidates as $candidate) {
+            if (!self::holdsComposition($candidate, $event)) {
+                continue;
+            }
+
             // Strict: a loose comparison would take a ticked box (true) for any text.
             if ($this->optionsOnLine((int) $candidate->getId()) === $submitted) {
                 $event->setCartItem($candidate);
@@ -79,6 +85,18 @@ final readonly class CartFindItemListener implements EventSubscriberInterface
             // Lines of this product exist, none with these options: no line is the answer.
             $event->stopPropagation();
         }
+    }
+
+    /**
+     * Two compositions of a same bundle are two lines, for the core as well.
+     */
+    private static function holdsComposition(CartItem $candidate, CartEvent $event): bool
+    {
+        if (!method_exists($event, 'getBundleComposition') || !method_exists($candidate, 'getBundleComposition')) {
+            return true;
+        }
+
+        return $candidate->getBundleComposition() === $event->getBundleComposition()?->toCanonicalJson();
     }
 
     /**
@@ -119,10 +137,7 @@ final readonly class CartFindItemListener implements EventSubscriberInterface
             ->find();
 
         foreach ($rows as $row) {
-            $data = json_decode((string) $row->getCustomizationData(), true);
-            $value = \is_array($data) ? ($data['value'] ?? null) : null;
-
-            $options[(int) $row->getProductAvailableOption()->getOptionId()] = \is_string($value) ? $value : true;
+            $options[(int) $row->getProductAvailableOption()->getOptionId()] = OptionAnswer::fromRow($row);
         }
 
         ksort($options);

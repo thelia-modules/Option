@@ -17,12 +17,16 @@ namespace Option\Service;
 use Option\Event\OptionInputValidationEvent;
 use Option\Model\OptionProduct;
 use Option\Model\OptionProductQuery;
+use Option\Service\Front\OptionAnswer;
 use Option\Service\Front\OptionCartItemService;
 use Option\Service\Front\SelectedOptionsStore;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Model\CartItem;
+use Thelia\Model\Lang;
 
 class CartItemCustomizationOptionHandler
 {
@@ -30,6 +34,7 @@ class CartItemCustomizationOptionHandler
         protected EventDispatcherInterface $dispatcher,
         protected OptionCartItemService $optionCartItemService,
         protected SelectedOptionsStore $selectedOptions,
+        protected RequestStack $requestStack,
     ) {
     }
 
@@ -63,10 +68,14 @@ class CartItemCustomizationOptionHandler
         foreach ($optionProducts as $optionProduct) {
             $value = $selected[(int) $optionProduct->getId()] ?? null;
 
+            if (null === $value) {
+                continue;
+            }
+
             // A ticked box carries no data of its own, only the fact that it was ticked.
-            // A customizable option carries the text the visitor typed, which is what
-            // ends up in option_cart_item_order_product.customization_data.
-            $customization = \is_string($value) ? ['value' => $value] : [];
+            // Any other option carries what the visitor answered, which is what ends up in
+            // option_cart_item_order_product.customization_data.
+            $customization = OptionAnswer::toRow($optionProduct, $value, $this->currentLocale());
 
             // Dispatched either way, so a module extending an option with its own data
             // keeps its hook, and can add to what the visitor typed.
@@ -80,7 +89,8 @@ class CartItemCustomizationOptionHandler
             $this->optionCartItemService->persistCartItemCustomizationData(
                 $cartItem,
                 $optionProduct,
-                $extendEvent->getOptionCustomizationFormData()
+                $extendEvent->getOptionCustomizationFormData(),
+                $value,
             );
 
             $attached[] = $optionProduct;
@@ -91,5 +101,16 @@ class CartItemCustomizationOptionHandler
         }
 
         $this->optionCartItemService->handleCartItemOptionPrice($cartItem);
+    }
+
+    /**
+     * The language the title of a chosen answer is kept in.
+     */
+    private function currentLocale(): string
+    {
+        $request = $this->requestStack->getCurrentRequest();
+        $session = $request?->hasSession() ? $request->getSession() : null;
+
+        return ($session instanceof Session ? $session->getLang()?->getLocale() : null) ?? Lang::getDefaultLanguage()->getLocale();
     }
 }
