@@ -131,6 +131,24 @@ Once the order is placed, each option becomes an order line of its own and its a
 taken off the host line. The two figures, untaxed and taxed, are settled when the customer
 picks the option and copied as they are, so the order charges what the cart displayed.
 
+The order gets its own copy of the options. The cart stays in the session until the order is
+paid: changing it, or ordering it again after a refused payment, leaves the first order as it was.
+
+An option taken off a product, or deleted, while a cart holds it stops the order: the customer is
+told which product and which option, and saving the options of the line takes it off with its amount.
+
+### Quotes
+
+A line of a quote (Thelia 3.5) has no room for an answer. The request for a quote of a cart that
+holds options is refused, on the shop and on the API (`line_invalid`, with the lines), and the
+customer is asked to take the options out of the cart first. Code that calls
+`QuoteFacade::requestFromCart()` outside a request is not checked.
+
+### Subscriptions
+
+The options are charged and kept on the first order of a subscription. The orders of the next
+installments are written by the core from the plan alone, without the options or their amount.
+
 ## Extending an option with your own data
 
 A module can add data to an option as it is attached to the cart line. Listen to
