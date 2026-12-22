@@ -84,6 +84,12 @@ final readonly class OptionPricer
      */
     public function untaxedOn(Product $host, float $taxedSurcharge): float
     {
+        // A country the tax rule says nothing of: the calculator refuses to work without a tax to
+        // take off, and the surcharge holds none.
+        if (1.0 === (float) $host->getTaxedPrice($this->taxEngine->getDeliveryCountry(), 1.0, $this->taxEngine->getDeliveryState())) {
+            return $taxedSurcharge;
+        }
+
         $calculator = new Calculator();
         $calculator->load($host, $this->taxEngine->getDeliveryCountry(), $this->taxEngine->getDeliveryState());
 
