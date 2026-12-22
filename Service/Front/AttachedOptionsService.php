@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Option\Service\Front;
 
+use Option\Enum\OptionInputType;
 use Option\Model\OptionCartItemOrderProduct;
 use Option\Model\OptionCartItemOrderProductQuery;
 use Option\Service\OptionLineResolver;
@@ -65,7 +66,7 @@ final readonly class AttachedOptionsService
     /**
      * Options attached to a cart line.
      *
-     * @return list<array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string}>
+     * @return list<array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string, fileId: ?int, fileToken: ?string}>
      */
     public function forCartItem(int $cartItemId): array
     {
@@ -93,7 +94,7 @@ final readonly class AttachedOptionsService
     /**
      * Options attached to an order line, read from the line they were bought under.
      *
-     * @return list<array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string}>
+     * @return list<array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string, fileId: ?int, fileToken: ?string}>
      */
     public function forHostOrderProduct(int $orderProductId): array
     {
@@ -120,9 +121,22 @@ final readonly class AttachedOptionsService
     }
 
     /**
+     * What the customer answered to the option an order line was made from, for a document
+     * that prints that line. Null for a line that is no option, or that asked nothing.
+     */
+    public function valueOfOptionLine(int $optionOrderProductId, ?string $locale = null): ?string
+    {
+        $optionLine = $optionOrderProductId <= 0
+            ? null
+            : OptionCartItemOrderProductQuery::create()->findOneByOptionOrderProductId($optionOrderProductId);
+
+        return null === $optionLine ? null : $this->customizationValue($optionLine, $locale ?? $this->currentLocale());
+    }
+
+    /**
      * @param iterable<OptionCartItemOrderProduct> $attached
      *
-     * @return list<array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string}>
+     * @return list<array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string, fileId: ?int, fileToken: ?string}>
      */
     private function rows(iterable $attached, bool $taxed, int $quantity, ?string $currency, bool $frozen): array
     {
@@ -143,7 +157,7 @@ final readonly class AttachedOptionsService
     }
 
     /**
-     * @return array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string}|null
+     * @return array{id: int, title: string, value: ?string, price: float, quantity: int, currency: string, fileId: ?int, fileToken: ?string}|null
      */
     private function row(OptionCartItemOrderProduct $optionLine, string $locale, bool $taxed, int $quantity, string $currency, bool $frozen): ?array
     {
@@ -156,8 +170,10 @@ final readonly class AttachedOptionsService
             $title = (string) ($product->getTitle() ?: $product->getRef());
         }
 
+        $title ??= OptionAnswer::optionTitle($optionLine);
+
         // A nameless line under a product helps nobody: an option the merchant removed
-        // from the catalogue before the order froze it has nothing left to name it.
+        // from the catalogue, picked before its title was kept, has nothing left to name it.
         if (null === $title) {
             return null;
         }
@@ -165,12 +181,14 @@ final readonly class AttachedOptionsService
         return [
             'id' => (int) $resolved?->optionProduct->getId(),
             'title' => $title,
-            'value' => $this->customizationValue($optionLine),
+            'value' => $this->customizationValue($optionLine, $locale),
             // A DECIMAL column comes back as a string. Multiplied here rather than in the
             // template: the amount and the quantity it covers must not be able to drift.
             'price' => (float) ($taxed ? $optionLine->getTaxedPrice() : $optionLine->getPrice()) * $quantity,
             'quantity' => $quantity,
             'currency' => $currency,
+            'fileId' => $optionLine->getOptionFileId(),
+            'fileToken' => null === $optionLine->getOptionFileId() ? null : (OptionAnswer::data($optionLine)['file'] ?? null),
         ];
     }
 
@@ -192,32 +210,26 @@ final readonly class AttachedOptionsService
     }
 
     /**
-     * What the visitor typed on a customizable option, as stored by
-     * OptionCartItemService::persistCartItemCustomizationData().
+     * What the visitor answered, as OptionAnswer::toRow() keeps it: a date is written in the
+     * language it is read in, anything else is shown as it was kept.
      */
-    private function customizationValue(OptionCartItemOrderProduct $optionLine): ?string
+    private function customizationValue(OptionCartItemOrderProduct $optionLine, string $locale): ?string
     {
-        $raw = $optionLine->getCustomizationData();
+        $data = OptionAnswer::data($optionLine);
+        $value = $data['value'] ?? null;
 
-        if (null === $raw || '' === $raw) {
+        if (!\is_scalar($value) || '' === $value = trim((string) $value)) {
             return null;
         }
 
-        // Whatever a past version of the module wrote here is not worth a 500 on the cart
-        // page: an undecodable payload is simply a line without a value.
-        try {
-            $decoded = json_decode($raw, true, 512, \JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            return null;
+        if (OptionInputType::Date->value !== ($data['type'] ?? null)) {
+            return $value;
         }
 
-        if (!\is_array($decoded) || !isset($decoded['value']) || !\is_scalar($decoded['value'])) {
-            return null;
-        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('UTC'));
+        $formatted = false === $date ? false : (new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC'))->format($date);
 
-        $value = trim((string) $decoded['value']);
-
-        return '' === $value ? null : $value;
+        return false === $formatted ? $value : $formatted;
     }
 
     private function currentLocale(): string

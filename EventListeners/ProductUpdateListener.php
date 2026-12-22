@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Option\EventListeners;
 
 use JsonException;
+use Option\Model\ProductAvailableOptionQuery;
 use Option\Service\OptionProductService;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -79,17 +80,20 @@ class ProductUpdateListener implements EventSubscriberInterface
     {
         $product = $event->getProduct();
         $productOptions = $product->getProductAvailableOptions();
+        $template = TemplateQuery::create()->findPk($event->getTemplateId());
+        // Taking one off to put it back would withdraw it from the carts that hold it.
+        $keptOptionIds = $template?->getTemplateAvailableOptions()->getColumnValues('OptionId') ?? [];
 
         if ($productOptions) {
             foreach ($productOptions as $productOption) {
-                if (in_array(OptionProductService::ADDED_BY_TEMPLATE, $productOption->getOptionAddedBy(), true)) {
+                if (!in_array($productOption->getOptionId(), $keptOptionIds, true)
+                    && in_array(OptionProductService::ADDED_BY_TEMPLATE, $productOption->getOptionAddedBy(), true)) {
                     $this->optionProductService->deleteOptionOnProduct($productOption->getOptionId(), $product->getId
                     (), OptionProductService::ADDED_BY_TEMPLATE);
                 }
             }
         }
 
-        $template = TemplateQuery::create()->findPk($event->getTemplateId());
         if (!$template) {
             return;
         }
@@ -102,13 +106,16 @@ class ProductUpdateListener implements EventSubscriberInterface
 
     public function cloneProductAvailableOption(ProductCloneEvent $event): void
     {
-        $productAvailableOptions = $event->getOriginalProduct()->getProductAvailableOptions();
-
-        if (!$productAvailableOptions->isEmpty()) {
-            $event->getClonedProduct()->setProductAvailableOptions($productAvailableOptions)->save();
+        // Copied, not handed over: the original keeps its options.
+        foreach ($event->getOriginalProduct()->getProductAvailableOptions() as $productAvailableOption) {
+            ProductAvailableOptionQuery::create()
+                ->filterByProductId($event->getClonedProduct()->getId())
+                ->filterByOptionId($productAvailableOption->getOptionId())
+                ->findOneOrCreate()
+                ->setOptionAddedBy(json_encode($productAvailableOption->getOptionAddedBy(), JSON_THROW_ON_ERROR))
+                ->save();
         }
     }
-
 
     public static function getSubscribedEvents(): array
     {

@@ -63,7 +63,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
     /**
      * The total number of columns
      */
-    public const NUM_COLUMNS = 9;
+    public const NUM_COLUMNS = 10;
 
     /**
      * The number of lazy-loaded columns
@@ -73,7 +73,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
     /**
      * The number of columns to hydrate (NUM_COLUMNS - NUM_LAZY_LOAD_COLUMNS)
      */
-    public const NUM_HYDRATE_COLUMNS = 9;
+    public const NUM_HYDRATE_COLUMNS = 10;
 
     /**
      * the column name for the id field
@@ -106,6 +106,11 @@ class OptionCartItemOrderProductTableMap extends TableMap
     public const COL_CUSTOMIZATION_DATA = 'option_cart_item_order_product.customization_data';
 
     /**
+     * the column name for the option_file_id field
+     */
+    public const COL_OPTION_FILE_ID = 'option_cart_item_order_product.option_file_id';
+
+    /**
      * the column name for the price field
      */
     public const COL_PRICE = 'option_cart_item_order_product.price';
@@ -134,11 +139,11 @@ class OptionCartItemOrderProductTableMap extends TableMap
      * @var array<string, mixed>
      */
     protected static $fieldNames = [
-        self::TYPE_PHPNAME       => ['Id', 'ProductAvailableOptionId', 'CartItemOptionId', 'OrderProductId', 'OptionOrderProductId', 'CustomizationData', 'Price', 'TaxedPrice', 'Quantity', ],
-        self::TYPE_CAMELNAME     => ['id', 'productAvailableOptionId', 'cartItemOptionId', 'orderProductId', 'optionOrderProductId', 'customizationData', 'price', 'taxedPrice', 'quantity', ],
-        self::TYPE_COLNAME       => [OptionCartItemOrderProductTableMap::COL_ID, OptionCartItemOrderProductTableMap::COL_PRODUCT_AVAILABLE_OPTION_ID, OptionCartItemOrderProductTableMap::COL_CART_ITEM_OPTION_ID, OptionCartItemOrderProductTableMap::COL_ORDER_PRODUCT_ID, OptionCartItemOrderProductTableMap::COL_OPTION_ORDER_PRODUCT_ID, OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA, OptionCartItemOrderProductTableMap::COL_PRICE, OptionCartItemOrderProductTableMap::COL_TAXED_PRICE, OptionCartItemOrderProductTableMap::COL_QUANTITY, ],
-        self::TYPE_FIELDNAME     => ['id', 'product_available_option_id', 'cart_item_option_id', 'order_product_id', 'option_order_product_id', 'customization_data', 'price', 'taxed_price', 'quantity', ],
-        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, ]
+        self::TYPE_PHPNAME       => ['Id', 'ProductAvailableOptionId', 'CartItemOptionId', 'OrderProductId', 'OptionOrderProductId', 'CustomizationData', 'OptionFileId', 'Price', 'TaxedPrice', 'Quantity', ],
+        self::TYPE_CAMELNAME     => ['id', 'productAvailableOptionId', 'cartItemOptionId', 'orderProductId', 'optionOrderProductId', 'customizationData', 'optionFileId', 'price', 'taxedPrice', 'quantity', ],
+        self::TYPE_COLNAME       => [OptionCartItemOrderProductTableMap::COL_ID, OptionCartItemOrderProductTableMap::COL_PRODUCT_AVAILABLE_OPTION_ID, OptionCartItemOrderProductTableMap::COL_CART_ITEM_OPTION_ID, OptionCartItemOrderProductTableMap::COL_ORDER_PRODUCT_ID, OptionCartItemOrderProductTableMap::COL_OPTION_ORDER_PRODUCT_ID, OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA, OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, OptionCartItemOrderProductTableMap::COL_PRICE, OptionCartItemOrderProductTableMap::COL_TAXED_PRICE, OptionCartItemOrderProductTableMap::COL_QUANTITY, ],
+        self::TYPE_FIELDNAME     => ['id', 'product_available_option_id', 'cart_item_option_id', 'order_product_id', 'option_order_product_id', 'customization_data', 'option_file_id', 'price', 'taxed_price', 'quantity', ],
+        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ]
     ];
 
     /**
@@ -150,11 +155,11 @@ class OptionCartItemOrderProductTableMap extends TableMap
      * @var array<string, mixed>
      */
     protected static $fieldKeys = [
-        self::TYPE_PHPNAME       => ['Id' => 0, 'ProductAvailableOptionId' => 1, 'CartItemOptionId' => 2, 'OrderProductId' => 3, 'OptionOrderProductId' => 4, 'CustomizationData' => 5, 'Price' => 6, 'TaxedPrice' => 7, 'Quantity' => 8, ],
-        self::TYPE_CAMELNAME     => ['id' => 0, 'productAvailableOptionId' => 1, 'cartItemOptionId' => 2, 'orderProductId' => 3, 'optionOrderProductId' => 4, 'customizationData' => 5, 'price' => 6, 'taxedPrice' => 7, 'quantity' => 8, ],
-        self::TYPE_COLNAME       => [OptionCartItemOrderProductTableMap::COL_ID => 0, OptionCartItemOrderProductTableMap::COL_PRODUCT_AVAILABLE_OPTION_ID => 1, OptionCartItemOrderProductTableMap::COL_CART_ITEM_OPTION_ID => 2, OptionCartItemOrderProductTableMap::COL_ORDER_PRODUCT_ID => 3, OptionCartItemOrderProductTableMap::COL_OPTION_ORDER_PRODUCT_ID => 4, OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA => 5, OptionCartItemOrderProductTableMap::COL_PRICE => 6, OptionCartItemOrderProductTableMap::COL_TAXED_PRICE => 7, OptionCartItemOrderProductTableMap::COL_QUANTITY => 8, ],
-        self::TYPE_FIELDNAME     => ['id' => 0, 'product_available_option_id' => 1, 'cart_item_option_id' => 2, 'order_product_id' => 3, 'option_order_product_id' => 4, 'customization_data' => 5, 'price' => 6, 'taxed_price' => 7, 'quantity' => 8, ],
-        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, ]
+        self::TYPE_PHPNAME       => ['Id' => 0, 'ProductAvailableOptionId' => 1, 'CartItemOptionId' => 2, 'OrderProductId' => 3, 'OptionOrderProductId' => 4, 'CustomizationData' => 5, 'OptionFileId' => 6, 'Price' => 7, 'TaxedPrice' => 8, 'Quantity' => 9, ],
+        self::TYPE_CAMELNAME     => ['id' => 0, 'productAvailableOptionId' => 1, 'cartItemOptionId' => 2, 'orderProductId' => 3, 'optionOrderProductId' => 4, 'customizationData' => 5, 'optionFileId' => 6, 'price' => 7, 'taxedPrice' => 8, 'quantity' => 9, ],
+        self::TYPE_COLNAME       => [OptionCartItemOrderProductTableMap::COL_ID => 0, OptionCartItemOrderProductTableMap::COL_PRODUCT_AVAILABLE_OPTION_ID => 1, OptionCartItemOrderProductTableMap::COL_CART_ITEM_OPTION_ID => 2, OptionCartItemOrderProductTableMap::COL_ORDER_PRODUCT_ID => 3, OptionCartItemOrderProductTableMap::COL_OPTION_ORDER_PRODUCT_ID => 4, OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA => 5, OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID => 6, OptionCartItemOrderProductTableMap::COL_PRICE => 7, OptionCartItemOrderProductTableMap::COL_TAXED_PRICE => 8, OptionCartItemOrderProductTableMap::COL_QUANTITY => 9, ],
+        self::TYPE_FIELDNAME     => ['id' => 0, 'product_available_option_id' => 1, 'cart_item_option_id' => 2, 'order_product_id' => 3, 'option_order_product_id' => 4, 'customization_data' => 5, 'option_file_id' => 6, 'price' => 7, 'taxed_price' => 8, 'quantity' => 9, ],
+        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ]
     ];
 
     /**
@@ -210,6 +215,14 @@ class OptionCartItemOrderProductTableMap extends TableMap
         'COL_CUSTOMIZATION_DATA' => 'CUSTOMIZATION_DATA',
         'customization_data' => 'CUSTOMIZATION_DATA',
         'option_cart_item_order_product.customization_data' => 'CUSTOMIZATION_DATA',
+        'OptionFileId' => 'OPTION_FILE_ID',
+        'OptionCartItemOrderProduct.OptionFileId' => 'OPTION_FILE_ID',
+        'optionFileId' => 'OPTION_FILE_ID',
+        'optionCartItemOrderProduct.optionFileId' => 'OPTION_FILE_ID',
+        'OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID' => 'OPTION_FILE_ID',
+        'COL_OPTION_FILE_ID' => 'OPTION_FILE_ID',
+        'option_file_id' => 'OPTION_FILE_ID',
+        'option_cart_item_order_product.option_file_id' => 'OPTION_FILE_ID',
         'Price' => 'PRICE',
         'OptionCartItemOrderProduct.Price' => 'PRICE',
         'price' => 'PRICE',
@@ -257,6 +270,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
         $this->addForeignKey('order_product_id', 'OrderProductId', 'INTEGER', 'order_product', 'id', false, null, null);
         $this->addForeignKey('option_order_product_id', 'OptionOrderProductId', 'INTEGER', 'order_product', 'id', false, null, null);
         $this->addColumn('customization_data', 'CustomizationData', 'LONGVARCHAR', false, null, null);
+        $this->addForeignKey('option_file_id', 'OptionFileId', 'INTEGER', 'option_file', 'id', false, null, null);
         $this->addColumn('price', 'Price', 'DECIMAL', false, 16, 0.000000);
         $this->addColumn('taxed_price', 'TaxedPrice', 'DECIMAL', false, 16, 0.000000);
         $this->addColumn('quantity', 'Quantity', 'VARCHAR', false, 255, null);
@@ -294,6 +308,13 @@ class OptionCartItemOrderProductTableMap extends TableMap
   0 =>
   array (
     0 => ':option_order_product_id',
+    1 => ':id',
+  ),
+), 'SET NULL', null, null, false);
+        $this->addRelation('OptionFile', '\\Option\\Model\\OptionFile', RelationMap::MANY_TO_ONE, array (
+  0 =>
+  array (
+    0 => ':option_file_id',
     1 => ':id',
   ),
 ), 'SET NULL', null, null, false);
@@ -447,6 +468,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
             $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_ORDER_PRODUCT_ID);
             $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_OPTION_ORDER_PRODUCT_ID);
             $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA);
+            $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID);
             $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_PRICE);
             $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_TAXED_PRICE);
             $criteria->addSelectColumn(OptionCartItemOrderProductTableMap::COL_QUANTITY);
@@ -457,6 +479,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
             $criteria->addSelectColumn($alias . '.order_product_id');
             $criteria->addSelectColumn($alias . '.option_order_product_id');
             $criteria->addSelectColumn($alias . '.customization_data');
+            $criteria->addSelectColumn($alias . '.option_file_id');
             $criteria->addSelectColumn($alias . '.price');
             $criteria->addSelectColumn($alias . '.taxed_price');
             $criteria->addSelectColumn($alias . '.quantity');
@@ -484,6 +507,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
             $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_ORDER_PRODUCT_ID);
             $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_OPTION_ORDER_PRODUCT_ID);
             $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA);
+            $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID);
             $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_PRICE);
             $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_TAXED_PRICE);
             $criteria->removeSelectColumn(OptionCartItemOrderProductTableMap::COL_QUANTITY);
@@ -494,6 +518,7 @@ class OptionCartItemOrderProductTableMap extends TableMap
             $criteria->removeSelectColumn($alias . '.order_product_id');
             $criteria->removeSelectColumn($alias . '.option_order_product_id');
             $criteria->removeSelectColumn($alias . '.customization_data');
+            $criteria->removeSelectColumn($alias . '.option_file_id');
             $criteria->removeSelectColumn($alias . '.price');
             $criteria->removeSelectColumn($alias . '.taxed_price');
             $criteria->removeSelectColumn($alias . '.quantity');

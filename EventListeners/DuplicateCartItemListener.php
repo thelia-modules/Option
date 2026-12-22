@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Option\EventListeners;
 
-use Option\Model\OptionCartItemOrderProduct;
-use Option\Model\OptionCartItemOrderProductQuery;
+use Option\Service\Front\CartOptionRows;
 use Option\Service\Front\OptionCartItemService;
 use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\Propel;
@@ -15,11 +14,10 @@ use Thelia\Core\Event\TheliaEvents;
 
 class DuplicateCartItemListener implements EventSubscriberInterface
 {
-    private OptionCartItemService $optionCartItemService;
-
-    public function __construct(OptionCartItemService $optionCartItemService)
-    {
-        $this->optionCartItemService = $optionCartItemService;
+    public function __construct(
+        private OptionCartItemService $optionCartItemService,
+        private CartOptionRows $cartOptionRows,
+    ) {
     }
 
     /**
@@ -28,15 +26,12 @@ class DuplicateCartItemListener implements EventSubscriberInterface
     public function duplicateOrderProductData(CartItemDuplicationItem $event): void
     {
         Propel::disableInstancePooling();
-        $options = OptionCartItemOrderProductQuery::create()
-            ->filterByCartItemOptionId($event->getOldItem()->getId())
-            ->find();
+        $options = $this->cartOptionRows->ofCartItem((int) $event->getOldItem()->getId());
 
-        if ($options->isEmpty()) {
+        if ([] === $options) {
             return;
         }
 
-        /** @var  OptionCartItemOrderProduct[] $options */
         foreach ($options as $option) {
             $option
                 ->setCartItemOptionId($event->getNewItem()->getId())
@@ -45,7 +40,11 @@ class DuplicateCartItemListener implements EventSubscriberInterface
 
         // Thelia\Model\Cart::duplicate() creates the new line at the catalog price, so
         // the options are missing from it until they are added back here.
-        $this->optionCartItemService->reconcileCartItemPrice($event->getNewItem());
+        // Their amounts are in the currency of the cart they come from.
+        $this->optionCartItemService->reconcileCartItemPrice(
+            $event->getNewItem(),
+            refreshOptions: (int) $event->getOldItem()->getCart()->getCurrencyId() !== (int) $event->getNewItem()->getCart()->getCurrencyId(),
+        );
     }
 
     public static function getSubscribedEvents(): array

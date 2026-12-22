@@ -63,7 +63,7 @@ class OptionProductTableMap extends TableMap
     /**
      * The total number of columns
      */
-    public const NUM_COLUMNS = 3;
+    public const NUM_COLUMNS = 7;
 
     /**
      * The number of lazy-loaded columns
@@ -73,7 +73,7 @@ class OptionProductTableMap extends TableMap
     /**
      * The number of columns to hydrate (NUM_COLUMNS - NUM_LAZY_LOAD_COLUMNS)
      */
-    public const NUM_HYDRATE_COLUMNS = 3;
+    public const NUM_HYDRATE_COLUMNS = 7;
 
     /**
      * the column name for the id field
@@ -91,6 +91,26 @@ class OptionProductTableMap extends TableMap
     public const COL_IS_CUSTOMIZABLE = 'option_product.is_customizable';
 
     /**
+     * the column name for the input_type field
+     */
+    public const COL_INPUT_TYPE = 'option_product.input_type';
+
+    /**
+     * the column name for the is_required field
+     */
+    public const COL_IS_REQUIRED = 'option_product.is_required';
+
+    /**
+     * the column name for the price_type field
+     */
+    public const COL_PRICE_TYPE = 'option_product.price_type';
+
+    /**
+     * the column name for the percentage field
+     */
+    public const COL_PERCENTAGE = 'option_product.percentage';
+
+    /**
      * The default string format for model objects of the related table
      */
     public const DEFAULT_STRING_FORMAT = 'YAML';
@@ -104,11 +124,11 @@ class OptionProductTableMap extends TableMap
      * @var array<string, mixed>
      */
     protected static $fieldNames = [
-        self::TYPE_PHPNAME       => ['Id', 'ProductId', 'IsCustomizable', ],
-        self::TYPE_CAMELNAME     => ['id', 'productId', 'isCustomizable', ],
-        self::TYPE_COLNAME       => [OptionProductTableMap::COL_ID, OptionProductTableMap::COL_PRODUCT_ID, OptionProductTableMap::COL_IS_CUSTOMIZABLE, ],
-        self::TYPE_FIELDNAME     => ['id', 'product_id', 'is_customizable', ],
-        self::TYPE_NUM           => [0, 1, 2, ]
+        self::TYPE_PHPNAME       => ['Id', 'ProductId', 'IsCustomizable', 'InputType', 'IsRequired', 'PriceType', 'Percentage', ],
+        self::TYPE_CAMELNAME     => ['id', 'productId', 'isCustomizable', 'inputType', 'isRequired', 'priceType', 'percentage', ],
+        self::TYPE_COLNAME       => [OptionProductTableMap::COL_ID, OptionProductTableMap::COL_PRODUCT_ID, OptionProductTableMap::COL_IS_CUSTOMIZABLE, OptionProductTableMap::COL_INPUT_TYPE, OptionProductTableMap::COL_IS_REQUIRED, OptionProductTableMap::COL_PRICE_TYPE, OptionProductTableMap::COL_PERCENTAGE, ],
+        self::TYPE_FIELDNAME     => ['id', 'product_id', 'is_customizable', 'input_type', 'is_required', 'price_type', 'percentage', ],
+        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, ]
     ];
 
     /**
@@ -120,11 +140,11 @@ class OptionProductTableMap extends TableMap
      * @var array<string, mixed>
      */
     protected static $fieldKeys = [
-        self::TYPE_PHPNAME       => ['Id' => 0, 'ProductId' => 1, 'IsCustomizable' => 2, ],
-        self::TYPE_CAMELNAME     => ['id' => 0, 'productId' => 1, 'isCustomizable' => 2, ],
-        self::TYPE_COLNAME       => [OptionProductTableMap::COL_ID => 0, OptionProductTableMap::COL_PRODUCT_ID => 1, OptionProductTableMap::COL_IS_CUSTOMIZABLE => 2, ],
-        self::TYPE_FIELDNAME     => ['id' => 0, 'product_id' => 1, 'is_customizable' => 2, ],
-        self::TYPE_NUM           => [0, 1, 2, ]
+        self::TYPE_PHPNAME       => ['Id' => 0, 'ProductId' => 1, 'IsCustomizable' => 2, 'InputType' => 3, 'IsRequired' => 4, 'PriceType' => 5, 'Percentage' => 6, ],
+        self::TYPE_CAMELNAME     => ['id' => 0, 'productId' => 1, 'isCustomizable' => 2, 'inputType' => 3, 'isRequired' => 4, 'priceType' => 5, 'percentage' => 6, ],
+        self::TYPE_COLNAME       => [OptionProductTableMap::COL_ID => 0, OptionProductTableMap::COL_PRODUCT_ID => 1, OptionProductTableMap::COL_IS_CUSTOMIZABLE => 2, OptionProductTableMap::COL_INPUT_TYPE => 3, OptionProductTableMap::COL_IS_REQUIRED => 4, OptionProductTableMap::COL_PRICE_TYPE => 5, OptionProductTableMap::COL_PERCENTAGE => 6, ],
+        self::TYPE_FIELDNAME     => ['id' => 0, 'product_id' => 1, 'is_customizable' => 2, 'input_type' => 3, 'is_required' => 4, 'price_type' => 5, 'percentage' => 6, ],
+        self::TYPE_NUM           => [0, 1, 2, 3, 4, 5, 6, ]
     ];
 
     /**
@@ -156,6 +176,37 @@ class OptionProductTableMap extends TableMap
         'COL_IS_CUSTOMIZABLE' => 'IS_CUSTOMIZABLE',
         'is_customizable' => 'IS_CUSTOMIZABLE',
         'option_product.is_customizable' => 'IS_CUSTOMIZABLE',
+        'InputType' => 'INPUT_TYPE',
+        'OptionProduct.InputType' => 'INPUT_TYPE',
+        'inputType' => 'INPUT_TYPE',
+        'optionProduct.inputType' => 'INPUT_TYPE',
+        'OptionProductTableMap::COL_INPUT_TYPE' => 'INPUT_TYPE',
+        'COL_INPUT_TYPE' => 'INPUT_TYPE',
+        'input_type' => 'INPUT_TYPE',
+        'option_product.input_type' => 'INPUT_TYPE',
+        'IsRequired' => 'IS_REQUIRED',
+        'OptionProduct.IsRequired' => 'IS_REQUIRED',
+        'isRequired' => 'IS_REQUIRED',
+        'optionProduct.isRequired' => 'IS_REQUIRED',
+        'OptionProductTableMap::COL_IS_REQUIRED' => 'IS_REQUIRED',
+        'COL_IS_REQUIRED' => 'IS_REQUIRED',
+        'is_required' => 'IS_REQUIRED',
+        'option_product.is_required' => 'IS_REQUIRED',
+        'PriceType' => 'PRICE_TYPE',
+        'OptionProduct.PriceType' => 'PRICE_TYPE',
+        'priceType' => 'PRICE_TYPE',
+        'optionProduct.priceType' => 'PRICE_TYPE',
+        'OptionProductTableMap::COL_PRICE_TYPE' => 'PRICE_TYPE',
+        'COL_PRICE_TYPE' => 'PRICE_TYPE',
+        'price_type' => 'PRICE_TYPE',
+        'option_product.price_type' => 'PRICE_TYPE',
+        'Percentage' => 'PERCENTAGE',
+        'OptionProduct.Percentage' => 'PERCENTAGE',
+        'percentage' => 'PERCENTAGE',
+        'optionProduct.percentage' => 'PERCENTAGE',
+        'OptionProductTableMap::COL_PERCENTAGE' => 'PERCENTAGE',
+        'COL_PERCENTAGE' => 'PERCENTAGE',
+        'option_product.percentage' => 'PERCENTAGE',
     ];
 
     /**
@@ -178,6 +229,10 @@ class OptionProductTableMap extends TableMap
         $this->addPrimaryKey('id', 'Id', 'INTEGER', true, null, null);
         $this->addForeignKey('product_id', 'ProductId', 'INTEGER', 'product', 'id', true, null, null);
         $this->addColumn('is_customizable', 'IsCustomizable', 'BOOLEAN', true, 1, false);
+        $this->addColumn('input_type', 'InputType', 'VARCHAR', false, 20, null);
+        $this->addColumn('is_required', 'IsRequired', 'BOOLEAN', true, 1, false);
+        $this->addColumn('price_type', 'PriceType', 'VARCHAR', true, 10, 'fixed');
+        $this->addColumn('percentage', 'Percentage', 'DECIMAL', true, 16, 0.000000);
     }
 
     /**
@@ -194,6 +249,20 @@ class OptionProductTableMap extends TableMap
     1 => ':id',
   ),
 ), 'CASCADE', 'RESTRICT', null, false);
+        $this->addRelation('OptionChoice', '\\Option\\Model\\OptionChoice', RelationMap::ONE_TO_MANY, array (
+  0 =>
+  array (
+    0 => ':option_id',
+    1 => ':id',
+  ),
+), 'CASCADE', 'RESTRICT', 'OptionChoices', false);
+        $this->addRelation('OptionFile', '\\Option\\Model\\OptionFile', RelationMap::ONE_TO_MANY, array (
+  0 =>
+  array (
+    0 => ':option_id',
+    1 => ':id',
+  ),
+), 'SET NULL', 'RESTRICT', 'OptionFiles', false);
         $this->addRelation('ProductAvailableOption', '\\Option\\Model\\ProductAvailableOption', RelationMap::ONE_TO_MANY, array (
   0 =>
   array (
@@ -224,6 +293,8 @@ class OptionProductTableMap extends TableMap
     {
         // Invalidate objects in related instance pools,
         // since one or more of them may be deleted by ON DELETE CASCADE/SETNULL rule.
+        OptionChoiceTableMap::clearInstancePool();
+        OptionFileTableMap::clearInstancePool();
         ProductAvailableOptionTableMap::clearInstancePool();
         CategoryAvailableOptionTableMap::clearInstancePool();
         TemplateAvailableOptionTableMap::clearInstancePool();
@@ -374,10 +445,18 @@ class OptionProductTableMap extends TableMap
             $criteria->addSelectColumn(OptionProductTableMap::COL_ID);
             $criteria->addSelectColumn(OptionProductTableMap::COL_PRODUCT_ID);
             $criteria->addSelectColumn(OptionProductTableMap::COL_IS_CUSTOMIZABLE);
+            $criteria->addSelectColumn(OptionProductTableMap::COL_INPUT_TYPE);
+            $criteria->addSelectColumn(OptionProductTableMap::COL_IS_REQUIRED);
+            $criteria->addSelectColumn(OptionProductTableMap::COL_PRICE_TYPE);
+            $criteria->addSelectColumn(OptionProductTableMap::COL_PERCENTAGE);
         } else {
             $criteria->addSelectColumn($alias . '.id');
             $criteria->addSelectColumn($alias . '.product_id');
             $criteria->addSelectColumn($alias . '.is_customizable');
+            $criteria->addSelectColumn($alias . '.input_type');
+            $criteria->addSelectColumn($alias . '.is_required');
+            $criteria->addSelectColumn($alias . '.price_type');
+            $criteria->addSelectColumn($alias . '.percentage');
         }
     }
 
@@ -399,10 +478,18 @@ class OptionProductTableMap extends TableMap
             $criteria->removeSelectColumn(OptionProductTableMap::COL_ID);
             $criteria->removeSelectColumn(OptionProductTableMap::COL_PRODUCT_ID);
             $criteria->removeSelectColumn(OptionProductTableMap::COL_IS_CUSTOMIZABLE);
+            $criteria->removeSelectColumn(OptionProductTableMap::COL_INPUT_TYPE);
+            $criteria->removeSelectColumn(OptionProductTableMap::COL_IS_REQUIRED);
+            $criteria->removeSelectColumn(OptionProductTableMap::COL_PRICE_TYPE);
+            $criteria->removeSelectColumn(OptionProductTableMap::COL_PERCENTAGE);
         } else {
             $criteria->removeSelectColumn($alias . '.id');
             $criteria->removeSelectColumn($alias . '.product_id');
             $criteria->removeSelectColumn($alias . '.is_customizable');
+            $criteria->removeSelectColumn($alias . '.input_type');
+            $criteria->removeSelectColumn($alias . '.is_required');
+            $criteria->removeSelectColumn($alias . '.price_type');
+            $criteria->removeSelectColumn($alias . '.percentage');
         }
     }
 

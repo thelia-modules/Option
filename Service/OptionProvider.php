@@ -53,7 +53,9 @@ class OptionProvider
             // is a foreign key.
             ->setTemplateId($formData['template_id'] ?: null)
             ->setIsOption(true)
-            ->setIsCustomizable((bool) ($formData['is_customizable'] ?? false));
+            ->setIsCustomizable((bool) ($formData['is_customizable'] ?? false))
+            ->setInputType($formData['input_type'] ?? null)
+            ->setIsRequired((bool) ($formData['is_required'] ?? false));
     }
 
     public function getUpdateEvent(array $formData): ProductUpdateEvent

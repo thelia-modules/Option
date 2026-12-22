@@ -27,6 +27,7 @@ use Thelia\Model\OrderProduct;
  * @method     ChildOptionCartItemOrderProductQuery orderByOrderProductId($order = Criteria::ASC) Order by the order_product_id column
  * @method     ChildOptionCartItemOrderProductQuery orderByOptionOrderProductId($order = Criteria::ASC) Order by the option_order_product_id column
  * @method     ChildOptionCartItemOrderProductQuery orderByCustomizationData($order = Criteria::ASC) Order by the customization_data column
+ * @method     ChildOptionCartItemOrderProductQuery orderByOptionFileId($order = Criteria::ASC) Order by the option_file_id column
  * @method     ChildOptionCartItemOrderProductQuery orderByPrice($order = Criteria::ASC) Order by the price column
  * @method     ChildOptionCartItemOrderProductQuery orderByTaxedPrice($order = Criteria::ASC) Order by the taxed_price column
  * @method     ChildOptionCartItemOrderProductQuery orderByQuantity($order = Criteria::ASC) Order by the quantity column
@@ -37,6 +38,7 @@ use Thelia\Model\OrderProduct;
  * @method     ChildOptionCartItemOrderProductQuery groupByOrderProductId() Group by the order_product_id column
  * @method     ChildOptionCartItemOrderProductQuery groupByOptionOrderProductId() Group by the option_order_product_id column
  * @method     ChildOptionCartItemOrderProductQuery groupByCustomizationData() Group by the customization_data column
+ * @method     ChildOptionCartItemOrderProductQuery groupByOptionFileId() Group by the option_file_id column
  * @method     ChildOptionCartItemOrderProductQuery groupByPrice() Group by the price column
  * @method     ChildOptionCartItemOrderProductQuery groupByTaxedPrice() Group by the taxed_price column
  * @method     ChildOptionCartItemOrderProductQuery groupByQuantity() Group by the quantity column
@@ -89,7 +91,17 @@ use Thelia\Model\OrderProduct;
  * @method     ChildOptionCartItemOrderProductQuery rightJoinWithOrderProductRelatedByOptionOrderProductId() Adds a RIGHT JOIN clause and with to the query using the OrderProductRelatedByOptionOrderProductId relation
  * @method     ChildOptionCartItemOrderProductQuery innerJoinWithOrderProductRelatedByOptionOrderProductId() Adds a INNER JOIN clause and with to the query using the OrderProductRelatedByOptionOrderProductId relation
  *
- * @method     \Thelia\Model\CartItemQuery|\Option\Model\ProductAvailableOptionQuery|\Thelia\Model\OrderProductQuery|\Thelia\Model\OrderProductQuery endUse() Finalizes a secondary criteria and merges it with its primary Criteria
+ * @method     ChildOptionCartItemOrderProductQuery leftJoinOptionFile($relationAlias = null) Adds a LEFT JOIN clause to the query using the OptionFile relation
+ * @method     ChildOptionCartItemOrderProductQuery rightJoinOptionFile($relationAlias = null) Adds a RIGHT JOIN clause to the query using the OptionFile relation
+ * @method     ChildOptionCartItemOrderProductQuery innerJoinOptionFile($relationAlias = null) Adds a INNER JOIN clause to the query using the OptionFile relation
+ *
+ * @method     ChildOptionCartItemOrderProductQuery joinWithOptionFile($joinType = Criteria::INNER_JOIN) Adds a join clause and with to the query using the OptionFile relation
+ *
+ * @method     ChildOptionCartItemOrderProductQuery leftJoinWithOptionFile() Adds a LEFT JOIN clause and with to the query using the OptionFile relation
+ * @method     ChildOptionCartItemOrderProductQuery rightJoinWithOptionFile() Adds a RIGHT JOIN clause and with to the query using the OptionFile relation
+ * @method     ChildOptionCartItemOrderProductQuery innerJoinWithOptionFile() Adds a INNER JOIN clause and with to the query using the OptionFile relation
+ *
+ * @method     \Thelia\Model\CartItemQuery|\Option\Model\ProductAvailableOptionQuery|\Thelia\Model\OrderProductQuery|\Thelia\Model\OrderProductQuery|\Option\Model\OptionFileQuery endUse() Finalizes a secondary criteria and merges it with its primary Criteria
  *
  * @method     ChildOptionCartItemOrderProduct|null findOne(?ConnectionInterface $con = null) Return the first ChildOptionCartItemOrderProduct matching the query
  * @method     ChildOptionCartItemOrderProduct findOneOrCreate(?ConnectionInterface $con = null) Return the first ChildOptionCartItemOrderProduct matching the query, or a new ChildOptionCartItemOrderProduct object populated from the query conditions when no match is found
@@ -100,6 +112,7 @@ use Thelia\Model\OrderProduct;
  * @method     ChildOptionCartItemOrderProduct|null findOneByOrderProductId(int $order_product_id) Return the first ChildOptionCartItemOrderProduct filtered by the order_product_id column
  * @method     ChildOptionCartItemOrderProduct|null findOneByOptionOrderProductId(int $option_order_product_id) Return the first ChildOptionCartItemOrderProduct filtered by the option_order_product_id column
  * @method     ChildOptionCartItemOrderProduct|null findOneByCustomizationData(string $customization_data) Return the first ChildOptionCartItemOrderProduct filtered by the customization_data column
+ * @method     ChildOptionCartItemOrderProduct|null findOneByOptionFileId(int $option_file_id) Return the first ChildOptionCartItemOrderProduct filtered by the option_file_id column
  * @method     ChildOptionCartItemOrderProduct|null findOneByPrice(string $price) Return the first ChildOptionCartItemOrderProduct filtered by the price column
  * @method     ChildOptionCartItemOrderProduct|null findOneByTaxedPrice(string $taxed_price) Return the first ChildOptionCartItemOrderProduct filtered by the taxed_price column
  * @method     ChildOptionCartItemOrderProduct|null findOneByQuantity(string $quantity) Return the first ChildOptionCartItemOrderProduct filtered by the quantity column
@@ -113,6 +126,7 @@ use Thelia\Model\OrderProduct;
  * @method     ChildOptionCartItemOrderProduct requireOneByOrderProductId(int $order_product_id) Return the first ChildOptionCartItemOrderProduct filtered by the order_product_id column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionCartItemOrderProduct requireOneByOptionOrderProductId(int $option_order_product_id) Return the first ChildOptionCartItemOrderProduct filtered by the option_order_product_id column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionCartItemOrderProduct requireOneByCustomizationData(string $customization_data) Return the first ChildOptionCartItemOrderProduct filtered by the customization_data column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
+ * @method     ChildOptionCartItemOrderProduct requireOneByOptionFileId(int $option_file_id) Return the first ChildOptionCartItemOrderProduct filtered by the option_file_id column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionCartItemOrderProduct requireOneByPrice(string $price) Return the first ChildOptionCartItemOrderProduct filtered by the price column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionCartItemOrderProduct requireOneByTaxedPrice(string $taxed_price) Return the first ChildOptionCartItemOrderProduct filtered by the taxed_price column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionCartItemOrderProduct requireOneByQuantity(string $quantity) Return the first ChildOptionCartItemOrderProduct filtered by the quantity column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
@@ -132,6 +146,8 @@ use Thelia\Model\OrderProduct;
  * @psalm-method Collection&\Traversable<ChildOptionCartItemOrderProduct> findByOptionOrderProductId(int|array<int> $option_order_product_id) Return ChildOptionCartItemOrderProduct objects filtered by the option_order_product_id column
  * @method     ChildOptionCartItemOrderProduct[]|Collection findByCustomizationData(string|array<string> $customization_data) Return ChildOptionCartItemOrderProduct objects filtered by the customization_data column
  * @psalm-method Collection&\Traversable<ChildOptionCartItemOrderProduct> findByCustomizationData(string|array<string> $customization_data) Return ChildOptionCartItemOrderProduct objects filtered by the customization_data column
+ * @method     ChildOptionCartItemOrderProduct[]|Collection findByOptionFileId(int|array<int> $option_file_id) Return ChildOptionCartItemOrderProduct objects filtered by the option_file_id column
+ * @psalm-method Collection&\Traversable<ChildOptionCartItemOrderProduct> findByOptionFileId(int|array<int> $option_file_id) Return ChildOptionCartItemOrderProduct objects filtered by the option_file_id column
  * @method     ChildOptionCartItemOrderProduct[]|Collection findByPrice(string|array<string> $price) Return ChildOptionCartItemOrderProduct objects filtered by the price column
  * @psalm-method Collection&\Traversable<ChildOptionCartItemOrderProduct> findByPrice(string|array<string> $price) Return ChildOptionCartItemOrderProduct objects filtered by the price column
  * @method     ChildOptionCartItemOrderProduct[]|Collection findByTaxedPrice(string|array<string> $taxed_price) Return ChildOptionCartItemOrderProduct objects filtered by the taxed_price column
@@ -237,7 +253,7 @@ abstract class OptionCartItemOrderProductQuery extends ModelCriteria
      */
     protected function findPkSimple($key, ConnectionInterface $con)
     {
-        $sql = 'SELECT `id`, `product_available_option_id`, `cart_item_option_id`, `order_product_id`, `option_order_product_id`, `customization_data`, `price`, `taxed_price`, `quantity` FROM `option_cart_item_order_product` WHERE `id` = :p0';
+        $sql = 'SELECT `id`, `product_available_option_id`, `cart_item_option_id`, `order_product_id`, `option_order_product_id`, `customization_data`, `option_file_id`, `price`, `taxed_price`, `quantity` FROM `option_cart_item_order_product` WHERE `id` = :p0';
         try {
             $stmt = $con->prepare($sql);
             $stmt->bindValue(':p0', $key, PDO::PARAM_INT);
@@ -578,6 +594,51 @@ abstract class OptionCartItemOrderProductQuery extends ModelCriteria
         }
 
         $this->addUsingAlias(OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA, $customizationData, $comparison);
+
+        return $this;
+    }
+
+    /**
+     * Filter the query on the option_file_id column
+     *
+     * Example usage:
+     * <code>
+     * $query->filterByOptionFileId(1234); // WHERE option_file_id = 1234
+     * $query->filterByOptionFileId(array(12, 34)); // WHERE option_file_id IN (12, 34)
+     * $query->filterByOptionFileId(array('min' => 12)); // WHERE option_file_id > 12
+     * </code>
+     *
+     * @see       filterByOptionFile()
+     *
+     * @param mixed $optionFileId The value to use as filter.
+     *              Use scalar values for equality.
+     *              Use array values for in_array() equivalent.
+     *              Use associative array('min' => $minValue, 'max' => $maxValue) for intervals.
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByOptionFileId($optionFileId = null, ?string $comparison = null)
+    {
+        if (is_array($optionFileId)) {
+            $useMinMax = false;
+            if (isset($optionFileId['min'])) {
+                $this->addUsingAlias(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, $optionFileId['min'], Criteria::GREATER_EQUAL);
+                $useMinMax = true;
+            }
+            if (isset($optionFileId['max'])) {
+                $this->addUsingAlias(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, $optionFileId['max'], Criteria::LESS_EQUAL);
+                $useMinMax = true;
+            }
+            if ($useMinMax) {
+                return $this;
+            }
+            if (null === $comparison) {
+                $comparison = Criteria::IN;
+            }
+        }
+
+        $this->addUsingAlias(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, $optionFileId, $comparison);
 
         return $this;
     }
@@ -1393,6 +1454,181 @@ abstract class OptionCartItemOrderProductQuery extends ModelCriteria
     {
         /** @var $q \Thelia\Model\OrderProductQuery */
         $q = $this->useInQuery('OrderProductRelatedByOptionOrderProductId', $modelAlias, $queryClass, 'NOT IN');
+        return $q;
+    }
+
+    /**
+     * Filter the query by a related \Option\Model\OptionFile object
+     *
+     * @param \Option\Model\OptionFile|ObjectCollection $optionFile The related object(s) to use as filter
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @throws \Propel\Runtime\Exception\PropelException
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByOptionFile($optionFile, ?string $comparison = null)
+    {
+        if ($optionFile instanceof \Option\Model\OptionFile) {
+            return $this
+                ->addUsingAlias(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, $optionFile->getId(), $comparison);
+        } elseif ($optionFile instanceof ObjectCollection) {
+            if (null === $comparison) {
+                $comparison = Criteria::IN;
+            }
+
+            $this
+                ->addUsingAlias(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, $optionFile->toKeyValue('PrimaryKey', 'Id'), $comparison);
+
+            return $this;
+        } else {
+            throw new PropelException('filterByOptionFile() only accepts arguments of type \Option\Model\OptionFile or Collection');
+        }
+    }
+
+    /**
+     * Adds a JOIN clause to the query using the OptionFile relation
+     *
+     * @param string|null $relationAlias Optional alias for the relation
+     * @param string|null $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function joinOptionFile(?string $relationAlias = null, ?string $joinType = Criteria::LEFT_JOIN)
+    {
+        $tableMap = $this->getTableMap();
+        $relationMap = $tableMap->getRelation('OptionFile');
+
+        // create a ModelJoin object for this join
+        $join = new ModelJoin();
+        $join->setJoinType($joinType);
+        $join->setRelationMap($relationMap, $this->useAliasInSQL ? $this->getModelAlias() : null, $relationAlias);
+        if ($previousJoin = $this->getPreviousJoin()) {
+            $join->setPreviousJoin($previousJoin);
+        }
+
+        // add the ModelJoin to the current object
+        if ($relationAlias) {
+            $this->addAlias($relationAlias, $relationMap->getRightTable()->getName());
+            $this->addJoinObject($join, $relationAlias);
+        } else {
+            $this->addJoinObject($join, 'OptionFile');
+        }
+
+        return $this;
+    }
+
+    /**
+     * Use the OptionFile relation OptionFile object
+     *
+     * @see useQuery()
+     *
+     * @param string $relationAlias optional alias for the relation,
+     *                                   to be used as main alias in the secondary query
+     * @param string $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return \Option\Model\OptionFileQuery A secondary query class using the current class as primary query
+     */
+    public function useOptionFileQuery(?string $relationAlias = null, string $joinType = Criteria::LEFT_JOIN)
+    {
+        return $this
+            ->joinOptionFile($relationAlias, $joinType)
+            ->useQuery($relationAlias ? $relationAlias : 'OptionFile', '\Option\Model\OptionFileQuery');
+    }
+
+    /**
+     * Use the OptionFile relation OptionFile object
+     *
+     * @param callable(\Option\Model\OptionFileQuery):\Option\Model\OptionFileQuery $callable A function working on the related query
+     *
+     * @param string|null $relationAlias optional alias for the relation
+     *
+     * @param string|null $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return $this
+     */
+    public function withOptionFileQuery(
+        callable $callable,
+        ?string $relationAlias = null,
+        ?string $joinType = Criteria::LEFT_JOIN
+    ) {
+        $relatedQuery = $this->useOptionFileQuery(
+            $relationAlias,
+            $joinType
+        );
+        $callable($relatedQuery);
+        $relatedQuery->endUse();
+
+        return $this;
+    }
+
+    /**
+     * Use the relation to OptionFile table for an EXISTS query.
+     *
+     * @see \Propel\Runtime\ActiveQuery\ModelCriteria::useExistsQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the exists query, like ExtendedBookQuery::class
+     * @param string $typeOfExists Either ExistsQueryCriterion::TYPE_EXISTS or ExistsQueryCriterion::TYPE_NOT_EXISTS
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the EXISTS statement
+     */
+    public function useOptionFileExistsQuery(?string $modelAlias = null, ?string $queryClass = null, string $typeOfExists = 'EXISTS')
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useExistsQuery('OptionFile', $modelAlias, $queryClass, $typeOfExists);
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionFile table for a NOT EXISTS query.
+     *
+     * @see useOptionFileExistsQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the exists query, like ExtendedBookQuery::class
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the NOT EXISTS statement
+     */
+    public function useOptionFileNotExistsQuery(?string $modelAlias = null, ?string $queryClass = null)
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useExistsQuery('OptionFile', $modelAlias, $queryClass, 'NOT EXISTS');
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionFile table for an IN query.
+     *
+     * @see \Propel\Runtime\ActiveQuery\ModelCriteria::useInQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the IN query, like ExtendedBookQuery::class
+     * @param string $typeOfIn Criteria::IN or Criteria::NOT_IN
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the IN statement
+     */
+    public function useInOptionFileQuery(?string $modelAlias = null, ?string $queryClass = null, string $typeOfIn = 'IN')
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useInQuery('OptionFile', $modelAlias, $queryClass, $typeOfIn);
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionFile table for a NOT IN query.
+     *
+     * @see useOptionFileInQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the NOT IN query, like ExtendedBookQuery::class
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the NOT IN statement
+     */
+    public function useNotInOptionFileQuery(?string $modelAlias = null, ?string $queryClass = null)
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useInQuery('OptionFile', $modelAlias, $queryClass, 'NOT IN');
         return $q;
     }
 

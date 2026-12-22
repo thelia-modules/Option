@@ -1,0 +1,53 @@
+<script>
+(function () {
+    'use strict';
+
+    // On the document: the fields come and go with the live components around them.
+    document.addEventListener('change', async function (event) {
+        const input = event.target;
+
+        if (!(input instanceof HTMLInputElement) || !input.matches('[data-option-file-input]')) {
+            return;
+        }
+
+        // The file never goes with the form, only its token does.
+        event.stopImmediatePropagation();
+
+        const field = input.closest('[data-option-file]');
+        const token = field.querySelector('[data-option-file-token]');
+        const status = field.querySelector('[data-option-file-status]');
+        const error = field.querySelector('[data-option-file-error]');
+        const file = input.files[0];
+        const answer = function (value, name, message) {
+            status.textContent = name;
+            error.textContent = message;
+            token.value = value;
+            token.dispatchEvent(new Event('input', {bubbles: true}));
+            token.dispatchEvent(new Event('change', {bubbles: true}));
+        };
+
+        if (!file) {
+            return answer('', '', '');
+        }
+
+        if (file.size > Number(field.dataset.maxSize)) {
+            return answer('', '', field.dataset.errorSize);
+        }
+
+        const body = new FormData();
+        body.append('file', file);
+        input.disabled = true;
+
+        try {
+            const response = await fetch(field.dataset.uploadUrl, {method: 'POST', body: body, headers: {Accept: 'application/json'}});
+            const result = await response.json();
+
+            answer(result.token || '', result.token ? result.name : '', result.token ? '' : (result.error || field.dataset.errorNetwork));
+        } catch (failure) {
+            answer('', '', field.dataset.errorNetwork);
+        } finally {
+            input.disabled = false;
+        }
+    }, true);
+}());
+</script>

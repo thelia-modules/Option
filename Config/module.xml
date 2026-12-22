@@ -4,16 +4,16 @@
         xsi:schemaLocation="http://thelia.net/schema/dic/module http://thelia.net/schema/dic/module/module-2_2.xsd">
     <fullnamespace>Option\Option</fullnamespace>
     <descriptive locale="en_US">
-        <title>Pay Option for Thelia</title>
+        <title>Paid options for Thelia</title>
     </descriptive>
     <descriptive locale="fr_FR">
-        <title>Option payantes pour thelia</title>
+        <title>Options payantes pour Thelia</title>
     </descriptive>
     <languages>
         <language>en_US</language>
         <language>fr_FR</language>
     </languages>
-    <version>3.0.3</version>
+    <version>3.1.0</version>
     <authors>
         <author>
             <name>Bertrand Tourlonias</name>
@@ -25,7 +25,7 @@
         </author>
     </authors>
     <type>classic</type>
-    <thelia>3.0.0</thelia>
+    <thelia>3.1.0</thelia>
     <stability>other</stability>
     <mandatory>0</mandatory>
     <hidden>0</hidden>

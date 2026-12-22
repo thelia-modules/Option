@@ -1,0 +1,10 @@
+# Read by the CI of the module, which analyses it against the published Thelia.
+#
+# These are registered only on a core that has the interface or the quotes they rely on
+# (Option::configureServices()). To be removed once the module requires Thelia 3.5.
+parameters:
+    excludePaths:
+        analyse:
+            - Service/Front/CartLineOptionSupplement.php
+            - EventListeners/RepricedCartListener.php
+            - EventListeners/QuoteRequestGuardListener.php

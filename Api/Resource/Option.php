@@ -103,6 +103,29 @@ class Option extends AbstractTranslatableResource
     #[Groups([self::GROUP_ADMIN_READ, self::GROUP_ADMIN_WRITE])]
     public bool $visible;
 
+    /** checkbox, text, long_text, choice, date or file. */
+    #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
+    public string $inputType = 'checkbox';
+
+    #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
+    public bool $required = false;
+
+    /** fixed, or percent of the untaxed price of the product. */
+    #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
+    public string $priceType = 'fixed';
+
+    #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
+    public float $percentage = 0.0;
+
+    /**
+     * What each choice adds to its option: a taxed amount on the front and an untaxed one on
+     * the admin side, or a percentage, as priceType says.
+     *
+     * @var list<array{id: int, title: string, surcharge: float}>
+     */
+    #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
+    public array $choices = [];
+
     public function setId(int $id): Option
     {
         $this->id = (string) $id;

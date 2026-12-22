@@ -13,7 +13,6 @@ use Thelia\Core\Event\Currency\CurrencyChangeEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Model\Cart;
-use Thelia\Model\CartItemQuery;
 use Thelia\Model\CartQuery;
 
 /**
@@ -68,7 +67,7 @@ final readonly class CartOptionPriceListener implements EventSubscriberInterface
         // dispatch a cart restore in the middle of the currency change.
         $cartId = $session->get(Session::SESSION_CART_ID_NAME);
 
-        $this->restore(null !== $cartId ? CartQuery::create()->findPk($cartId) : null);
+        $this->restore(null !== $cartId ? CartQuery::create()->findPk($cartId) : null, refreshOptions: true);
     }
 
     /**
@@ -90,24 +89,10 @@ final readonly class CartOptionPriceListener implements EventSubscriberInterface
     /**
      * @throws PropelException
      */
-    private function restore(?Cart $cart): void
+    private function restore(?Cart $cart, bool $refreshOptions = false): void
     {
-        if (!$cart instanceof Cart) {
-            return;
-        }
-
-        // Queried, never read through $cart->getCartItems(): that would load the lines into
-        // the collection the Cart object caches, before the promotions (CART_ADDITEM, 10)
-        // add their offered lines, and whatever reads that collection next — the order
-        // being built from this very cart — would miss them.
-        // An offered line belongs to the promotion that placed it and carries no option.
-        $cartItems = CartItemQuery::create()
-            ->filterByCartId($cart->getId())
-            ->filterByIsOffered(0)
-            ->find();
-
-        foreach ($cartItems as $cartItem) {
-            $this->optionCartItemService->reconcileCartItemPrice($cartItem);
+        if ($cart instanceof Cart) {
+            $this->optionCartItemService->reconcileCart($cart, $refreshOptions);
         }
     }
 }

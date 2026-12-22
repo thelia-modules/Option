@@ -14,8 +14,12 @@ declare(strict_types=1);
 
 namespace Option\Hook\Back;
 
+use Option\Enum\OptionInputType;
+use Option\Enum\OptionPriceType;
 use Option\Form\OptionCreationForm;
+use Option\Form\OptionFileSettingsForm;
 use Option\Model\OptionProductQuery;
+use Option\Service\File\OptionFilePolicy;
 use Option\Service\OptionService;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -36,6 +40,7 @@ class ConfigurationHook extends BaseHook
     public function __construct(
         protected OptionService $optionService,
         protected TheliaFormFactory $formFactory,
+        protected OptionFilePolicy $filePolicy,
         ?EventDispatcherInterface $dispatcher = null,
         ?ParserResolver $parserResolver = null,
     ) {
@@ -80,6 +85,9 @@ class ConfigurationHook extends BaseHook
                 'title' => $product->getTitle(),
                 'visible' => (bool) $product->getVisible(),
                 'price' => $this->resolveOptionPrice($product),
+                'inputType' => $optionProduct->resolveInputType()->label(),
+                'required' => (bool) $optionProduct->getIsRequired(),
+                'percentage' => OptionPriceType::Percent === $optionProduct->resolvePriceType() ? (float) $optionProduct->getPercentage() : null,
             ];
         }
 
@@ -99,6 +107,12 @@ class ConfigurationHook extends BaseHook
                 'category_id' => $optionCategory->getId(),
                 'options' => $options,
                 'creationForm' => $this->formFactory->createForm(OptionCreationForm::getName(), FormType::class)->createView()->getView(),
+                'input_types' => OptionInputType::cases(),
+                'fileSettingsForm' => $this->formFactory->createForm(OptionFileSettingsForm::getName(), FormType::class)->createView()->getView(),
+                'file_extensions' => implode(', ', $this->filePolicy->extensions()),
+                'file_max_size' => $this->filePolicy->maxSize() / 1024 / 1024,
+                'file_max_unused_volume' => $this->filePolicy->maxUnusedVolume() / 1024 / 1024,
+                'file_max_sender_volume' => $this->filePolicy->maxSenderVolume() / 1024 / 1024,
                 'tax_rules' => $taxRules,
                 'currency_id' => null !== $defaultCurrency ? $defaultCurrency->getId() : 0,
                 'currency_symbol' => null !== $defaultCurrency ? $defaultCurrency->getSymbol() : '',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Option\EventListeners;
 
+use Option\Enum\OptionInputType;
 use Option\Event\OptionProductCreateEvent;
 use Option\Model\OptionProductQuery;
 use Propel\Runtime\Exception\PropelException;
@@ -22,10 +23,14 @@ class OptionProductCreationListener implements EventSubscriberInterface
             return;
         }
 
+        $inputType = $event->getInputType()
+            ?? ($event->isCustomizable() ? OptionInputType::Text : OptionInputType::Checkbox);
+
         OptionProductQuery::create()
             ->filterByProductId($event->getProduct()->getId())
             ->findOneOrCreate()
-            ->setIsCustomizable($event->isCustomizable())
+            ->applyInputType($inputType)
+            ->setIsRequired($event->isRequired())
             ->save();
     }
 

@@ -14,15 +14,22 @@ declare(strict_types=1);
 
 namespace Option\Service;
 
+use Option\Enum\OptionInputType;
 use Option\Event\OptionInputValidationEvent;
 use Option\Model\OptionProduct;
 use Option\Model\OptionProductQuery;
+use Option\Service\Front\OptionAnswer;
 use Option\Service\Front\OptionCartItemService;
 use Option\Service\Front\SelectedOptionsStore;
+use Option\Service\Front\UnpaidOrderOfCart;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Model\CartItem;
+use Thelia\Model\Lang;
+use Thelia\Model\ProductQuery;
 
 class CartItemCustomizationOptionHandler
 {
@@ -30,6 +37,8 @@ class CartItemCustomizationOptionHandler
         protected EventDispatcherInterface $dispatcher,
         protected OptionCartItemService $optionCartItemService,
         protected SelectedOptionsStore $selectedOptions,
+        protected RequestStack $requestStack,
+        protected UnpaidOrderOfCart $unpaidOrder,
     ) {
     }
 
@@ -63,10 +72,14 @@ class CartItemCustomizationOptionHandler
         foreach ($optionProducts as $optionProduct) {
             $value = $selected[(int) $optionProduct->getId()] ?? null;
 
+            if (null === $value) {
+                continue;
+            }
+
             // A ticked box carries no data of its own, only the fact that it was ticked.
-            // A customizable option carries the text the visitor typed, which is what
-            // ends up in option_cart_item_order_product.customization_data.
-            $customization = \is_string($value) ? ['value' => $value] : [];
+            // Any other option carries what the visitor answered, which is what ends up in
+            // option_cart_item_order_product.customization_data.
+            $customization = OptionAnswer::toRow($optionProduct, $value, $this->currentLocale());
 
             // Dispatched either way, so a module extending an option with its own data
             // keeps its hook, and can add to what the visitor typed.
@@ -77,10 +90,21 @@ class CartItemCustomizationOptionHandler
 
             $this->dispatcher->dispatch($extendEvent, OptionInputValidationEvent::CUSTOMIZATION_OPTION_INPUT_EXTEND);
 
+            $customization = $extendEvent->getOptionCustomizationFormData();
+
+            // What a module adds to a ticked box must not make it read as a text.
+            if (OptionInputType::Checkbox === $optionProduct->resolveInputType() && [] !== $customization) {
+                $customization['type'] ??= OptionInputType::Checkbox->value;
+            }
+
+            $source = ProductQuery::create()->findPk($optionProduct->getProductId())?->setLocale($this->currentLocale());
+            $customization[OptionAnswer::OPTION_TITLE] = (string) ($source?->getTitle() ?: $source?->getRef());
+
             $this->optionCartItemService->persistCartItemCustomizationData(
                 $cartItem,
                 $optionProduct,
-                $extendEvent->getOptionCustomizationFormData()
+                $customization,
+                $value,
             );
 
             $attached[] = $optionProduct;
@@ -90,6 +114,18 @@ class CartItemCustomizationOptionHandler
             return;
         }
 
+        $this->unpaidOrder->forget((int) $cartItem->getCartId());
         $this->optionCartItemService->handleCartItemOptionPrice($cartItem);
+    }
+
+    /**
+     * The language the title of a chosen answer is kept in.
+     */
+    private function currentLocale(): string
+    {
+        $request = $this->requestStack->getCurrentRequest();
+        $session = $request?->hasSession() ? $request->getSession() : null;
+
+        return ($session instanceof Session ? $session->getLang()?->getLocale() : null) ?? Lang::getDefaultLanguage()->getLocale();
     }
 }

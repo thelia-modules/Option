@@ -4,6 +4,15 @@
 
 {% block title %}{{ 'Edit option'|trans({}, d) }}{% endblock %}
 
+{% macro choice_row(name, index, choice, d) %}
+    <div class="input-group mb-2" data-option-choice>
+        <input type="hidden" name="{{ name }}[{{ index }}][id]" value="{{ choice.id|default('') }}">
+        <input type="text" class="form-control" maxlength="255" name="{{ name }}[{{ index }}][title]" value="{{ choice.title|default('') }}" placeholder="{{ choice.fallback|default('Title'|trans({}, d)) }}" aria-label="{{ 'Title'|trans({}, d) }}">
+        <input type="number" class="form-control" step="any" min="0" name="{{ name }}[{{ index }}][surcharge]" value="{{ choice.surcharge|default(0) }}" aria-label="{{ 'Surcharge'|trans({}, d) }}">
+        <button type="button" class="btn btn-outline-danger" data-option-choice-remove title="{{ 'Delete'|trans({}, d) }}"><i class="bi bi-trash"></i></button>
+    </div>
+{% endmacro %}
+
 {% block content %}
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">
@@ -16,6 +25,11 @@
         <li class="nav-item">
             <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#option-general" type="button" role="tab">
                 {{ 'General'|trans({}, d) }}
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#option-behaviour" type="button" role="tab">
+                {{ 'Customer input'|trans({}, d) }}
             </button>
         </li>
         <li class="nav-item">
@@ -74,6 +88,67 @@
             </div>
         </div>
 
+        {# Customer input tab — what the option asks, and how the answer is priced #}
+        <div class="tab-pane fade" id="option-behaviour" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    {% set choices_name = behaviour_form.choices.vars.full_name %}
+                    <form method="post" action="{{ path('admin_option_update_behaviour') }}">
+                        <input type="hidden" name="{{ behaviour_form._token.vars.full_name }}" value="{{ behaviour_form._token.vars.value }}">
+                        <input type="hidden" name="{{ behaviour_form.id.vars.full_name }}" value="{{ option.id }}">
+                        <input type="hidden" name="{{ behaviour_form.locale.vars.full_name }}" value="{{ locale }}">
+                        <input type="hidden" name="{{ behaviour_form.success_url.vars.full_name }}" value="/admin/option/update?option_id={{ option.id }}#option-behaviour">
+                        <input type="hidden" name="{{ behaviour_form.error_url.vars.full_name }}" value="/admin/option/update?option_id={{ option.id }}#option-behaviour">
+
+                        <div class="mb-3">
+                            <label class="form-label" for="option-input-type">{{ 'Customer input'|trans({}, d) }} *</label>
+                            <select class="form-select" id="option-input-type" required name="{{ behaviour_form.input_type.vars.full_name }}">
+                                {% for type in input_types %}
+                                    <option value="{{ type.value }}" {{ behaviour.inputType == type.value ? 'selected' }}>{{ type.label|trans({}, d) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="option-required" name="{{ behaviour_form.is_required.vars.full_name }}" value="1" {{ behaviour.required ? 'checked' }}>
+                            <label class="form-check-label" for="option-required">{{ 'Mandatory option'|trans({}, d) }}</label>
+                            <div class="form-text">{{ 'The product cannot be added to the cart without it.'|trans({}, d) }}</div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="option-price-type">{{ 'Surcharge'|trans({}, d) }} *</label>
+                                <select class="form-select" id="option-price-type" required name="{{ behaviour_form.price_type.vars.full_name }}">
+                                    <option value="fixed" {{ behaviour.priceType == 'fixed' ? 'selected' }}>{{ 'Fixed: the price of the option'|trans({}, d) }}</option>
+                                    <option value="percent" {{ behaviour.priceType == 'percent' ? 'selected' }}>{{ 'Proportional: a percentage of the product price'|trans({}, d) }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6" data-option-percentage>
+                                <label class="form-label" for="option-percentage">{{ 'Percentage of the product price, excluding tax'|trans({}, d) }}</label>
+                                <input type="number" class="form-control" id="option-percentage" step="any" min="0" max="1000" name="{{ behaviour_form.percentage.vars.full_name }}" value="{{ behaviour.percentage }}">
+                            </div>
+                        </div>
+
+                        <fieldset class="mb-3" data-option-choices data-name="{{ choices_name }}">
+                            <legend class="h6">{{ 'Choices'|trans({}, d) }}</legend>
+                            <p class="form-text">{{ 'The surcharge of a choice is added to the one of the option: an amount excluding tax in the default currency, or a percentage when the surcharge is proportional.'|trans({}, d) }}</p>
+                            <div data-option-choice-list>
+                                {% for choice in behaviour.choices %}{{ _self.choice_row(choices_name, loop.index0, choice, d) }}{% endfor %}
+                            </div>
+                            <template data-option-choice-template>{{ _self.choice_row(choices_name, '__index__', {}, d) }}</template>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-option-choice-add>
+                                <i class="bi bi-plus-lg"></i> {{ 'Add a choice'|trans({}, d) }}
+                            </button>
+                        </fieldset>
+
+                        {% if is_granted('UPDATE', {resource: 'admin.module', module: 'Option'}) %}
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="bi bi-save"></i> {{ 'Save'|trans({}, d) }}
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
         {# Price tab — the price relies on the core product-price mechanism #}
         <div class="tab-pane fade" id="option-prices" role="tabpanel">
             <div class="card">
@@ -92,4 +167,45 @@
             </div>
         </div>
     </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        var type = document.getElementById('option-input-type');
+        var priceType = document.getElementById('option-price-type');
+        var choices = document.querySelector('[data-option-choices]');
+        var list = choices.querySelector('[data-option-choice-list]');
+        var next = list.children.length;
+
+        function show() {
+            choices.hidden = 'choice' !== type.value;
+            document.querySelector('[data-option-percentage]').hidden = 'percent' !== priceType.value;
+        }
+
+        type.addEventListener('change', show);
+        priceType.addEventListener('change', show);
+        show();
+
+        choices.addEventListener('click', function (event) {
+            if (event.target.closest('[data-option-choice-add]')) {
+                list.insertAdjacentHTML('beforeend', choices.querySelector('[data-option-choice-template]').innerHTML.replaceAll('__index__', next++));
+                list.lastElementChild.querySelector('input[type=text]').focus();
+            }
+
+            var remove = event.target.closest('[data-option-choice-remove]');
+
+            if (remove) {
+                remove.closest('[data-option-choice]').remove();
+            }
+        });
+
+        // Back here once saved. After the load: the script of the tabs comes later in the page.
+        window.addEventListener('load', function () {
+            if ('#option-behaviour' === window.location.hash) {
+                document.querySelector('[data-bs-target="#option-behaviour"]').click();
+            }
+        });
+    }());
+    </script>
 {% endblock %}

@@ -25,8 +25,9 @@ namespace Option\Service\Front;
  * the page and what reaches the cart cannot drift apart.
  *
  * The value of an option says how it was picked: true for a ticked box, the text the
- * visitor typed for a customizable one. An option that carries no value is absent, so
- * being present is being selected.
+ * visitor typed for a customizable one, the id of the choice of a list, a Y-m-d date, the
+ * token of an uploaded file. An option that carries no value is absent, so being present is
+ * being selected.
  */
 final class SelectedOptionsStore
 {
@@ -41,7 +42,7 @@ final class SelectedOptionsStore
         $kept = [];
 
         foreach ($values as $optionId => $value) {
-            $normalised = $this->normalise($value);
+            $normalised = self::normalise($value);
 
             if ((int) $optionId > 0 && null !== $normalised) {
                 $kept[(int) $optionId] = $normalised;
@@ -63,7 +64,7 @@ final class SelectedOptionsStore
      * An empty text is not a selection: a customizable option the visitor left blank is
      * dropped the same way an unticked box is.
      */
-    private function normalise(mixed $value): true|string|null
+    public static function normalise(mixed $value): true|string|null
     {
         if (true === $value) {
             return true;

@@ -14,10 +14,13 @@ declare(strict_types=1);
 
 namespace Option\Service\Front;
 
+use Option\Enum\OptionInputType;
 use Option\Model\OptionProduct;
+use Option\Service\OptionPricer;
 use Option\Service\OptionService;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Thelia\Core\HttpFoundation\Session\Session;
+use Thelia\Model\Currency;
 use Thelia\Model\Lang;
 use Thelia\Model\Product;
 use Thelia\Model\ProductQuery;
@@ -36,11 +39,12 @@ final readonly class ProductOptionsService
     public function __construct(
         private OptionService $optionService,
         private RequestStack $requestStack,
+        private OptionPricer $optionPricer,
     ) {
     }
 
     /**
-     * @return list<array{id: int, ref: string, title: ?string, chapo: ?string, price: float, promoPrice: float, promo: bool, customizable: bool}>
+     * @return list<array{id: int, ref: string, title: ?string, chapo: ?string, price: float, promoPrice: float, promo: bool, customizable: bool, inputType: string, required: bool, priceType: string, percentage: float, currency: string, choices: list<array{id: int, title: string, surcharge: float}>}>
      */
     public function forProduct(int $productId): array
     {
@@ -69,7 +73,7 @@ final readonly class ProductOptionsService
     }
 
     /**
-     * @return array{id: int, ref: string, title: ?string, chapo: ?string, price: float, promoPrice: float, promo: bool, customizable: bool}|null
+     * @return array{id: int, ref: string, title: ?string, chapo: ?string, price: float, promoPrice: float, promo: bool, customizable: bool, inputType: string, required: bool, priceType: string, percentage: float, currency: string, choices: list<array{id: int, title: string, surcharge: float}>}|null
      */
     private function row(mixed $optionProduct, string $locale): ?array
     {
@@ -102,6 +106,25 @@ final readonly class ProductOptionsService
         }
 
         $option->setLocale($locale);
+        $inputType = $optionProduct->resolveInputType();
+        $currency = $this->currentCurrency();
+        $choices = [];
+
+        if (OptionInputType::Choice === $inputType) {
+            foreach ($optionProduct->choicesInOrder() as $choice) {
+                $choices[] = [
+                    'id' => (int) $choice->getId(),
+                    'title' => $choice->titleIn($locale),
+                    'surcharge' => $this->optionPricer->displayedChoiceSurcharge($optionProduct, (float) $choice->getSurcharge(), $currency),
+                ];
+            }
+
+            // A list the merchant has not filled in yet offers nothing to answer with, and would
+            // block every sale of the product if it were mandatory.
+            if ([] === $choices) {
+                return null;
+            }
+        }
 
         return [
             'id' => (int) $optionProduct->getId(),
@@ -111,18 +134,32 @@ final readonly class ProductOptionsService
             'price' => (float) $this->optionService->getOptionTaxedPrice($option),
             'promoPrice' => (float) $this->optionService->getOptionTaxedPrice($option, true),
             'promo' => (bool) $defaultPse->getPromo(),
-            'customizable' => (bool) $optionProduct->getIsCustomizable(),
+            'customizable' => OptionInputType::Checkbox !== $inputType,
+            'inputType' => $inputType->value,
+            'required' => (bool) $optionProduct->getIsRequired(),
+            'priceType' => $optionProduct->resolvePriceType()->value,
+            'percentage' => (float) $optionProduct->getPercentage(),
+            'currency' => (string) $currency->getCode(),
+            'choices' => $choices,
         ];
     }
 
     private function currentLocale(): string
     {
-        $session = $this->requestStack->getCurrentRequest()?->getSession();
+        return $this->currentSession()?->getLang()?->getLocale() ?? Lang::getDefaultLanguage()->getLocale();
+    }
 
-        if ($session instanceof Session) {
-            return $session->getLang()?->getLocale() ?? Lang::getDefaultLanguage()->getLocale();
-        }
+    private function currentCurrency(): Currency
+    {
+        return $this->currentSession()?->getCurrency() ?? Currency::getDefaultCurrency();
+    }
 
-        return Lang::getDefaultLanguage()->getLocale();
+    private function currentSession(): ?Session
+    {
+        // getSession() throws when nothing set one, which a stateless API call never does.
+        $request = $this->requestStack->getCurrentRequest();
+        $session = $request?->hasSession() ? $request->getSession() : null;
+
+        return $session instanceof Session ? $session : null;
     }
 }

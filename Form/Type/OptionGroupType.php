@@ -50,9 +50,12 @@ final class OptionGroupType extends AbstractType
                 'required' => false,
                 'option_rows' => [],
                 'group_label' => null,
+                // fn(FormInterface $fieldset): \Closure(float $price, bool $taxed): float
+                'price_with_answers' => null,
             ])
             ->setAllowedTypes('option_rows', 'array')
-            ->setAllowedTypes('group_label', ['null', 'string']);
+            ->setAllowedTypes('group_label', ['null', 'string'])
+            ->setAllowedTypes('price_with_answers', ['null', \Closure::class]);
     }
 
     public function buildView(FormView $view, FormInterface $form, array $options): void
@@ -69,5 +72,7 @@ final class OptionGroupType extends AbstractType
 
         $view->vars['option_rows'] = $rows;
         $view->vars['group_label'] = $options['group_label'];
+        // Called by the theme with each price it shows: the module counts the answers, the theme prints.
+        $view->vars['price_with_answers'] = null === $options['price_with_answers'] ? null : ($options['price_with_answers'])($form);
     }
 }
