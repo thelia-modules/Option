@@ -80,6 +80,9 @@ final readonly class OptionFilePurger
             ->filterByCartItemOptionId(null, Criteria::ISNOTNULL)
             ->_or()
             ->filterByOrderProductId(null, Criteria::ISNOTNULL)
+            // The product was taken off the order, the line of its option was not.
+            ->_or()
+            ->filterByOptionOrderProductId(null, Criteria::ISNOTNULL)
             ->exists();
     }
 

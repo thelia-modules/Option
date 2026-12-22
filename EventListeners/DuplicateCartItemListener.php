@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Option\EventListeners;
 
-use Option\Model\OptionCartItemOrderProduct;
-use Option\Model\OptionCartItemOrderProductQuery;
+use Option\Service\Front\CartOptionRows;
 use Option\Service\Front\OptionCartItemService;
 use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\Propel;
@@ -15,11 +14,10 @@ use Thelia\Core\Event\TheliaEvents;
 
 class DuplicateCartItemListener implements EventSubscriberInterface
 {
-    private OptionCartItemService $optionCartItemService;
-
-    public function __construct(OptionCartItemService $optionCartItemService)
-    {
-        $this->optionCartItemService = $optionCartItemService;
+    public function __construct(
+        private OptionCartItemService $optionCartItemService,
+        private CartOptionRows $cartOptionRows,
+    ) {
     }
 
     /**
@@ -28,15 +26,12 @@ class DuplicateCartItemListener implements EventSubscriberInterface
     public function duplicateOrderProductData(CartItemDuplicationItem $event): void
     {
         Propel::disableInstancePooling();
-        $options = OptionCartItemOrderProductQuery::create()
-            ->filterByCartItemOptionId($event->getOldItem()->getId())
-            ->find();
+        $options = $this->cartOptionRows->ofCartItem((int) $event->getOldItem()->getId());
 
-        if ($options->isEmpty()) {
+        if ([] === $options) {
             return;
         }
 
-        /** @var  OptionCartItemOrderProduct[] $options */
         foreach ($options as $option) {
             $option
                 ->setCartItemOptionId($event->getNewItem()->getId())

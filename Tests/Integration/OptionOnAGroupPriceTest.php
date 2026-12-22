@@ -17,30 +17,20 @@ namespace Option\Tests\Integration;
 use Option\Enum\OptionInputType;
 use Option\Model\OptionCartItemOrderProductQuery;
 use Option\Tests\Support\OptionFixtures;
+use Option\Tests\Support\OrderFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Propel\Runtime\Propel;
 use Thelia\Core\Event\Customer\CustomerLoginEvent;
-use Thelia\Core\Event\Delivery\DeliveryPostageEvent;
-use Thelia\Core\Event\Order\OrderPaymentEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\Security\SecurityContext;
 use Thelia\Domain\Cart\Exception\CartPricesChangedException;
 use Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface;
-use Thelia\Domain\Checkout\DTO\OrderPaymentRequest;
-use Thelia\Domain\Checkout\Service\CheckoutPaymentService;
 use Thelia\Model\Cart;
 use Thelia\Model\CartItem;
 use Thelia\Model\CartItemQuery;
-use Thelia\Model\CartQuery;
 use Thelia\Model\Customer;
 use Thelia\Model\CustomerGroup;
 use Thelia\Model\Map\CartItemTableMap;
-use Thelia\Model\Map\CartTableMap;
-use Thelia\Model\Map\CustomerTableMap;
-use Thelia\Model\ModuleQuery;
-use Thelia\Model\OrderPostage;
-use Thelia\Model\OrderProductQuery;
 use Thelia\Model\PriceList;
 use Thelia\Model\PriceListItem;
 use Thelia\Model\Product;
@@ -53,6 +43,7 @@ use Thelia\Test\ActionIntegrationTestCase;
 final class OptionOnAGroupPriceTest extends ActionIntegrationTestCase
 {
     use OptionFixtures;
+    use OrderFixtures;
 
     private const PUBLIC_PRICE = 75.0;
 
@@ -83,12 +74,7 @@ final class OptionOnAGroupPriceTest extends ActionIntegrationTestCase
         $share = $this->optionOf($this->product, OptionInputType::Checkbox, percentage: 10);
         $this->answers = [$fixed->getId() => 'Anna', $share->getId() => true];
 
-        $this->dispatcher->addListener(TheliaEvents::MODULE_DELIVERY_GET_POSTAGE, static function (DeliveryPostageEvent $event): void {
-            $event->setValidModule(true);
-            $event->setPostage(new OrderPostage(0.0, 0.0, 'VAT'));
-            $event->stopPropagation();
-        }, 512);
-        $this->dispatcher->addListener(TheliaEvents::MODULE_PAY, static fn (OrderPaymentEvent $event) => $event->stopPropagation(), 512);
+        $this->stubTheDeliveryAndThePayment();
     }
 
     public function testTheOrderIsPlacedAtOnceWithTheOptions(): void
@@ -154,18 +140,8 @@ final class OptionOnAGroupPriceTest extends ActionIntegrationTestCase
 
     private function cartOfTheCustomer(bool $heldBySession = true, float $quantity = 1): Cart
     {
-        $cart = $this->factory->cart($this->customer);
-        $this->session()->set(Session::SESSION_CART_ID_NAME, $cart->getId());
+        $cart = $this->cartReadyToOrder($this->customer);
         $this->addToCart($cart, $this->product, $this->answers, $quantity);
-        $address = $this->factory->cartAddress($this->factory->address($this->customer));
-        $cart
-            ->setAddressDeliveryId($address->getId())
-            ->setAddressInvoiceId($address->getId())
-            ->setDeliveryModuleId(ModuleQuery::create()->findOneByCode('CustomDelivery')?->getId())
-            ->setPaymentModuleId(ModuleQuery::create()->findOneByCode('Cheque')?->getId())
-            ->setPostage('0')
-            ->setPostageTax('0')
-            ->save();
 
         if (!$heldBySession) {
             $this->session()->remove(Session::SESSION_CART_ID_NAME);
@@ -182,36 +158,12 @@ final class OptionOnAGroupPriceTest extends ActionIntegrationTestCase
         $this->getService('services_resetter')->reset();
     }
 
-    /** The next call comes with another request. */
-    private function forgetWhatWasRead(): void
-    {
-        CustomerTableMap::clearInstancePool();
-        CartTableMap::clearInstancePool();
-        CartItemTableMap::clearInstancePool();
-    }
-
     /**
      * @return list<float> the untaxed price of each line of the order
      */
     private function pay(Cart $cart): array
     {
-        // The line of an order names the line of the cart on its object alone, which the pool of a
-        // request keeps: the test case turns that pool off.
-        Propel::enableInstancePooling();
-        $this->forgetWhatWasRead();
-        $cart = CartQuery::create()->findPk($cart->getId());
-        $order = $this->getService(CheckoutPaymentService::class)->payAndReturnOutcome(new OrderPaymentRequest(
-            $cart,
-            (int) $cart->getAddressDeliveryId(),
-            (int) $cart->getAddressInvoiceId(),
-            (int) $cart->getDeliveryModuleId(),
-            (int) $cart->getPaymentModuleId(),
-        ))->placedOrder;
-
-        return array_map(
-            static fn ($line): float => round((float) $line->getPrice(), 5),
-            OrderProductQuery::create()->filterByOrderId($order->getId())->orderById()->find()->getData(),
-        );
+        return $this->pricesOf($this->placeOrder($cart));
     }
 
     private function lineOf(Cart $cart): CartItem
@@ -233,10 +185,5 @@ final class OptionOnAGroupPriceTest extends ActionIntegrationTestCase
         sort($amounts);
 
         return $amounts;
-    }
-
-    private function session(): Session
-    {
-        return $this->getService('request_stack')->getMainRequest()->getSession();
     }
 }

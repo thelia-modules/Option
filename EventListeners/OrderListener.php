@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace Option\EventListeners;
 
-use Option\Model\OptionCartItemOrderProductQuery;
+use Option\Service\Front\CartOptionRows;
 use Option\Service\Front\OptionCartItemService;
 use Option\Service\Front\OptionOrderProductService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -29,6 +29,7 @@ class OrderListener implements EventSubscriberInterface
     public function __construct(
         OptionOrderProductService $customizationOrderProductService,
         private readonly OptionCartItemService $optionCartItemService,
+        private readonly CartOptionRows $cartOptionRows,
     ) {
         $this->customizationOrderProductService = $customizationOrderProductService;
     }
@@ -59,15 +60,8 @@ class OrderListener implements EventSubscriberInterface
 
         $this->optionCartItemService->settleShares((int) $cartItemId);
 
-        $optionCartItemOrderProducts = OptionCartItemOrderProductQuery::create()
-            ->filterByCartItemOptionId($cartItemId)
-            ->find();
-
-        foreach ($optionCartItemOrderProducts as $optionCartItemOrderProduct) {
-            $optionCartItemOrderProduct
-                ->setOrderProductId($orderProduct->getId())
-                ->save();
-        }
+        // Copied, not moved: the cart is still there if the payment fails.
+        $this->cartOptionRows->copyToOrder((int) $cartItemId, (int) $orderProduct->getId());
     }
 
     public static function getSubscribedEvents(): array

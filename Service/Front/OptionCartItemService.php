@@ -45,6 +45,7 @@ class OptionCartItemService
         protected OptionPricer $optionPricer,
         protected HostLinePricer $hostLinePricer,
         protected OptionLineResolver $optionLineResolver,
+        protected CartOptionRows $cartOptionRows,
     ) {
         $this->request = $request->getCurrentRequest();
     }
@@ -162,7 +163,7 @@ class OptionCartItemService
     public function settleShares(int $cartItemId): void
     {
         $cartItem = CartItemQuery::create()->findPk($cartItemId);
-        $optionLines = OptionCartItemOrderProductQuery::create()->filterByCartItemOptionId($cartItemId)->find()->getData();
+        $optionLines = $this->cartOptionRows->ofCartItem($cartItemId);
         $shares = [];
 
         foreach ($optionLines as $optionLine) {
@@ -207,7 +208,7 @@ class OptionCartItemService
      */
     private function refreshOptionAmounts(CartItem $cartItem, HostPrice $hostPrice, bool $refreshAll): void
     {
-        foreach (OptionCartItemOrderProductQuery::create()->filterByCartItemOptionId($cartItem->getId())->find() as $optionLine) {
+        foreach ($this->cartOptionRows->ofCartItem((int) $cartItem->getId()) as $optionLine) {
             $option = $this->optionLineResolver->resolve($optionLine)?->optionProduct;
 
             if (null === $option || (!$refreshAll && OptionPriceType::Percent !== $option->resolvePriceType())) {
@@ -296,12 +297,12 @@ class OptionCartItemService
             return;
         }
 
-        $optionCartItem = OptionCartItemOrderProductQuery::create()
-            ->filterByProductAvailableOptionId($productAvailableOption->getId())
-            ->filterByCartItemOptionId($cartItem->getId())->findOne();
+        $optionCartItem = new OptionCartItemOrderProduct();
 
-        if (null === $optionCartItem) {
-            $optionCartItem = new OptionCartItemOrderProduct();
+        foreach ($this->cartOptionRows->ofCartItem((int) $cartItem->getId()) as $row) {
+            if ((int) $row->getProductAvailableOptionId() === (int) $productAvailableOption->getId()) {
+                $optionCartItem = $row;
+            }
         }
 
         $optionCartItem

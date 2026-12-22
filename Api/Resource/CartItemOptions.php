@@ -124,6 +124,8 @@ class CartItemOptions implements ResourceAddonInterface
     {
         OptionCartItemOrderProductQuery::create()
             ->filterByCartItemOptionId($activeRecord->getId())
+            // Until 3.0.3 an order kept the row of the cart: that one is left to the order.
+            ->filterByOrderProductId(null, Criteria::ISNULL)
             ->delete();
     }
 

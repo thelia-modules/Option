@@ -32,9 +32,10 @@ final readonly class OptionFileAccess
         }
 
         foreach (OptionCartItemOrderProductQuery::create()->filterByOptionFileId($file->getId())->find() as $row) {
-            if (null !== $row->getOrderProductId()) {
-                // Once ordered, the order alone tells whose file it is.
-                $order = OrderProductQuery::create()->findPk($row->getOrderProductId())?->getOrder();
+            $orderProductId = $row->getOrderProductId() ?? $row->getOptionOrderProductId();
+
+            if (null !== $orderProductId) {
+                $order = OrderProductQuery::create()->findPk($orderProductId)?->getOrder();
 
                 if (null !== $customerId && null !== $order && $customerId === (int) $order->getCustomerId()) {
                     return true;

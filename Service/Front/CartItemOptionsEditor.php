@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace Option\Service\Front;
 
-use Option\Model\OptionCartItemOrderProductQuery;
 use Option\Service\CartItemCustomizationOptionHandler;
 use Propel\Runtime\Propel;
 use Thelia\Domain\Cart\CartFacade;
@@ -34,6 +33,7 @@ final readonly class CartItemOptionsEditor
         private CartItemCustomizationOptionHandler $handler,
         private OptionCartItemService $optionCartItemService,
         private CartFacade $cartFacade,
+        private CartOptionRows $cartOptionRows,
     ) {
     }
 
@@ -74,7 +74,7 @@ final readonly class CartItemOptionsEditor
         $connection->beginTransaction();
 
         try {
-            OptionCartItemOrderProductQuery::create()->filterByCartItemOptionId($cartItem->getId())->delete();
+            $this->cartOptionRows->delete((int) $cartItem->getId());
             $this->handler->updateCustomizationOptionOnCartItem($cartItem);
             $this->optionCartItemService->reconcileCartItemPrice($cartItem);
 
