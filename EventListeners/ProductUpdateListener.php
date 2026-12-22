@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Option\EventListeners;
 
 use JsonException;
+use Option\Model\ProductAvailableOptionQuery;
 use Option\Service\OptionProductService;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -105,13 +106,16 @@ class ProductUpdateListener implements EventSubscriberInterface
 
     public function cloneProductAvailableOption(ProductCloneEvent $event): void
     {
-        $productAvailableOptions = $event->getOriginalProduct()->getProductAvailableOptions();
-
-        if (!$productAvailableOptions->isEmpty()) {
-            $event->getClonedProduct()->setProductAvailableOptions($productAvailableOptions)->save();
+        // Copied, not handed over: the original keeps its options.
+        foreach ($event->getOriginalProduct()->getProductAvailableOptions() as $productAvailableOption) {
+            ProductAvailableOptionQuery::create()
+                ->filterByProductId($event->getClonedProduct()->getId())
+                ->filterByOptionId($productAvailableOption->getOptionId())
+                ->findOneOrCreate()
+                ->setOptionAddedBy(json_encode($productAvailableOption->getOptionAddedBy(), JSON_THROW_ON_ERROR))
+                ->save();
         }
     }
-
 
     public static function getSubscribedEvents(): array
     {
