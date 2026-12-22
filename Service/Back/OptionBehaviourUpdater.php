@@ -19,6 +19,7 @@ use Option\Model\Map\OptionProductTableMap;
 use Option\Model\OptionChoice;
 use Option\Model\OptionProduct;
 use Propel\Runtime\Propel;
+use Thelia\Model\Lang;
 
 /**
  * Writes what an option asks the customer, and its list of choices.
@@ -73,7 +74,7 @@ final readonly class OptionBehaviourUpdater
             // Looked for among the choices of this option only: an id from elsewhere is a new choice.
             $choice = $existing[(int) ($row['id'] ?? 0)] ?? null;
 
-            if ('' === $title) {
+            if (null === $choice && '' === $title) {
                 continue;
             }
 
@@ -81,16 +82,33 @@ final readonly class OptionBehaviourUpdater
                 unset($existing[(int) $choice->getId()]);
             }
 
-            ($choice ?? (new OptionChoice())->setOptionId($option->getId()))
+            $choice ??= (new OptionChoice())->setOptionId($option->getId());
+            $choice
                 ->setPosition(++$position)
-                ->setSurcharge(number_format((float) ($row['surcharge'] ?? 0), 6, '.', ''))
-                ->setLocale($locale)
-                ->setTitle($title)
-                ->save();
+                ->setSurcharge(number_format((float) ($row['surcharge'] ?? 0), 6, '.', ''));
+            $this->writeTitle($choice, $title, $locale);
+            $choice->save();
         }
 
         foreach ($existing as $choice) {
             $choice->delete();
+        }
+    }
+
+    /**
+     * An empty title is not a translation: the choice keeps the title of the shop language there.
+     * In the shop language itself nothing stands behind it, so the title it had stays.
+     */
+    private function writeTitle(OptionChoice $choice, string $title, string $locale): void
+    {
+        if ($title === $choice->titleWrittenIn($locale)) {
+            return;
+        }
+
+        if ('' !== $title) {
+            $choice->setTitle($title);
+        } elseif ($locale !== Lang::getDefaultLanguage()->getLocale()) {
+            $choice->setTitle(null);
         }
     }
 }

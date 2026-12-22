@@ -24,7 +24,7 @@ class OptionChoice extends BaseOptionChoice
     public function titleIn(string ...$locales): string
     {
         foreach ([...$locales, Lang::getDefaultLanguage()->getLocale()] as $locale) {
-            $title = trim((string) $this->setLocale($locale)->getTitle());
+            $title = $this->titleWrittenIn($locale);
 
             if ('' !== $title) {
                 return $title;
@@ -32,5 +32,13 @@ class OptionChoice extends BaseOptionChoice
         }
 
         return '#'.$this->getId();
+    }
+
+    /**
+     * The title typed for this language, without looking for another one.
+     */
+    public function titleWrittenIn(string $locale): string
+    {
+        return trim((string) $this->setLocale($locale)->getTitle());
     }
 }

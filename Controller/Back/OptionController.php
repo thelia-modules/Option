@@ -143,7 +143,8 @@ class OptionController extends BaseAdminController
                     'choices' => array_map(
                         static fn (OptionChoice $choice): array => [
                             'id' => (int) $choice->getId(),
-                            'title' => $choice->titleIn($locale),
+                            'title' => $choice->titleWrittenIn($locale),
+                            'fallback' => $choice->titleIn($locale),
                             'surcharge' => (float) $choice->getSurcharge(),
                         ],
                         $optionProduct->choicesInOrder(),

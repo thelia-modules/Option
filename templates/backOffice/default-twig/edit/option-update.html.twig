@@ -7,7 +7,7 @@
 {% macro choice_row(name, index, choice, d) %}
     <div class="input-group mb-2" data-option-choice>
         <input type="hidden" name="{{ name }}[{{ index }}][id]" value="{{ choice.id|default('') }}">
-        <input type="text" class="form-control" maxlength="255" name="{{ name }}[{{ index }}][title]" value="{{ choice.title|default('') }}" placeholder="{{ 'Title'|trans({}, d) }}" aria-label="{{ 'Title'|trans({}, d) }}">
+        <input type="text" class="form-control" maxlength="255" name="{{ name }}[{{ index }}][title]" value="{{ choice.title|default('') }}" placeholder="{{ choice.fallback|default('Title'|trans({}, d)) }}" aria-label="{{ 'Title'|trans({}, d) }}">
         <input type="number" class="form-control" step="any" min="0" name="{{ name }}[{{ index }}][surcharge]" value="{{ choice.surcharge|default(0) }}" aria-label="{{ 'Surcharge'|trans({}, d) }}">
         <button type="button" class="btn btn-outline-danger" data-option-choice-remove title="{{ 'Delete'|trans({}, d) }}"><i class="bi bi-trash"></i></button>
     </div>
