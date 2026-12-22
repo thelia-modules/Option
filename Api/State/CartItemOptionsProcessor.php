@@ -17,6 +17,7 @@ namespace Option\Api\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\ProcessorInterface;
+use Option\Enum\OptionInputType;
 use Option\Option;
 use Option\Service\Front\ProductOptionsService;
 use Option\Service\Front\SelectedOptionsStore;
@@ -66,7 +67,15 @@ final readonly class CartItemOptionsProcessor implements ProcessorInterface
         }
 
         $productId = (int) ProductSaleElementsQuery::create()->findPk($data->productSaleElements->getId())?->getProductId();
-        $this->refuseUnknownOptions($productId, $answers);
+        $rows = array_column($this->productOptions->forProduct($productId), null, 'id');
+        $this->refuseUnknownOptions($rows, $answers);
+
+        foreach ($answers as $optionId => $answer) {
+            if (OptionInputType::Checkbox->value === $rows[$optionId]['inputType']) {
+                $answers[$optionId] = $this->ticked($answer);
+            }
+        }
+
         $this->selectedOptions->set($productId, $answers);
 
         try {
@@ -99,14 +108,13 @@ final readonly class CartItemOptionsProcessor implements ProcessorInterface
 
         foreach (\is_array($options) ? $options : [null] as $option) {
             $optionId = \is_array($option) ? ($option['optionId'] ?? null) : null;
-            $value = \is_array($option) ? ($option['value'] ?? true) : null;
+            $value = \is_array($option) && \array_key_exists('value', $option) ? $option['value'] : true;
 
             if (!\is_int($optionId) || !\is_scalar($value)) {
                 throw new UnprocessableEntityHttpException('An option is written {"optionId": 1, "value": "..."}.');
             }
 
-            // A box answered false is a box left empty.
-            $answers[$optionId] = false === $value ? null : $value;
+            $answers[$optionId] = $value;
         }
 
         return $answers;
@@ -115,14 +123,25 @@ final readonly class CartItemOptionsProcessor implements ProcessorInterface
     /**
      * Said out loud: an option left aside in silence would be missed at the delivery.
      *
-     * @param array<int, mixed> $answers
+     * @param array<int, array<string, mixed>> $rows    the options of the product, by id
+     * @param array<int, mixed>                $answers
      */
-    private function refuseUnknownOptions(int $productId, array $answers): void
+    private function refuseUnknownOptions(array $rows, array $answers): void
     {
-        $offered = array_column($this->productOptions->forProduct($productId), 'id');
-
-        if ([] !== array_diff(array_keys($answers), $offered)) {
+        if ([] !== array_diff_key($answers, $rows)) {
             throw new UnprocessableEntityHttpException($this->translator->trans('This product does not take this option.', [], Option::DOMAIN_NAME));
         }
+    }
+
+    /**
+     * @return true|null null for a box left empty
+     */
+    private function ticked(mixed $answer): ?true
+    {
+        return match ($answer) {
+            true, 1, '1', 'true' => true,
+            false, 0, '0', 'false' => null,
+            default => throw new UnprocessableEntityHttpException($this->translator->trans('This option is a box to tick.', [], Option::DOMAIN_NAME)),
+        };
     }
 }

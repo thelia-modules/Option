@@ -227,7 +227,7 @@ POST /api/front/cart_items
 ```
 
 The value is the text, the id of the choice, the date (`2027-01-15`) or the token of the
-file; a checkbox takes none. A file is sent first, in the `file` field of a multipart request,
+file. A checkbox takes none, or `true` and `false`. A file is sent first, in the `file` field of a multipart request,
 and the answer gives its token:
 
 ```
