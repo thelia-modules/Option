@@ -153,6 +153,53 @@ class OptionCartItemService
     }
 
     /**
+     * Before an order splits a line in two, the product and its options: a line the core priced
+     * again with nobody to hear of it (the front API) still keeps the surcharges in percent of
+     * the former price. They are written again only when they add up to the price of the line.
+     *
+     * @throws PropelException
+     */
+    public function settleShares(int $cartItemId): void
+    {
+        $cartItem = CartItemQuery::create()->findPk($cartItemId);
+        $optionLines = OptionCartItemOrderProductQuery::create()->filterByCartItemOptionId($cartItemId)->find()->getData();
+        $shares = [];
+
+        foreach ($optionLines as $optionLine) {
+            $option = $this->optionLineResolver->resolve($optionLine)?->optionProduct;
+
+            if (null !== $option && OptionPriceType::Percent === $option->resolvePriceType()) {
+                $shares[] = [$optionLine, $option];
+            }
+        }
+
+        $hostPrice = null === $cartItem || [] === $shares ? null : $this->hostLinePricer->forCart($cartItem->getCart())[$cartItemId] ?? null;
+
+        if (null === $hostPrice) {
+            return;
+        }
+
+        foreach ($shares as [$optionLine, $option]) {
+            $this->setAmounts($optionLine, $cartItem, $option, OptionAnswer::currentFromRow($optionLine, $option), $hostPrice);
+        }
+
+        $supplement = array_sum(array_map(static fn (OptionCartItemOrderProduct $optionLine): float => (float) $optionLine->getPrice(), $optionLines));
+
+        if (abs($hostPrice->price + $supplement - (float) $cartItem->getPrice()) >= self::PRICE_EPSILON) {
+            // The line was charged at another price than the one of today: so were its options.
+            foreach ($shares as [$optionLine]) {
+                $optionLine->reload();
+            }
+
+            return;
+        }
+
+        foreach ($shares as [$optionLine]) {
+            $optionLine->save();
+        }
+    }
+
+    /**
      * An amount stays the one the customer was shown when they picked the option. A share of
      * the price of the product follows that price, and every amount follows the currency.
      *
@@ -177,17 +224,18 @@ class OptionCartItemService
      */
     private function setAmounts(OptionCartItemOrderProduct $optionLine, CartItem $cartItem, OptionProduct $option, true|string|null $value, ?HostPrice $hostPrice): void
     {
-        $taxedPrice = $this->optionPricer->taxedSurcharge(
+        $surcharge = $this->optionPricer->surchargeOnLine(
             $option,
             $value,
             // The cart's currency, not the visitor's: the line it hangs under is priced in it.
             $cartItem->getCart()->getCurrency() ?? Currency::getDefaultCurrency(),
             $hostPrice?->charged() ?? 0.0,
+            $cartItem->getProduct(),
         );
 
         $optionLine
-            ->setPrice((string) round($this->optionPricer->untaxedOn($cartItem->getProduct(), $taxedPrice), 6))
-            ->setTaxedPrice((string) round($taxedPrice, 6));
+            ->setPrice((string) $surcharge['untaxed'])
+            ->setTaxedPrice((string) $surcharge['taxed']);
     }
 
     /**

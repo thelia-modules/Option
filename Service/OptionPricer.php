@@ -77,6 +77,22 @@ final readonly class OptionPricer
     }
 
     /**
+     * The surcharge as a cart line keeps it.
+     *
+     * @param float $hostPrice untaxed unit price of the product of the line
+     *
+     * @return array{untaxed: float, taxed: float}
+     *
+     * @throws PropelException
+     */
+    public function surchargeOnLine(OptionProduct $option, true|string|null $value, Currency $currency, float $hostPrice, Product $host): array
+    {
+        $taxed = $this->taxedSurcharge($option, $value, $currency, $hostPrice);
+
+        return ['untaxed' => round($this->untaxedOn($host, $taxed), 6), 'taxed' => round($taxed, 6)];
+    }
+
+    /**
      * The part of a taxed surcharge the untaxed price of the product carries: the line of the
      * cart is taxed as a whole, by the rule of the product.
      *

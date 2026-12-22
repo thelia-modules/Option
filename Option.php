@@ -15,10 +15,13 @@ declare(strict_types=1);
 namespace Option;
 
 use Option\DependencyInjection\AdminApiResourcesPass;
+use Option\EventListeners\RepricedCartListener;
+use Option\Service\Front\CartLineOptionSupplement;
 use Propel\Runtime\Connection\ConnectionInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
 use Symfony\Component\Finder\Finder;
 use Thelia\Core\Install\Database;
+use Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface;
 use Thelia\Module\BaseModule;
 
 class Option extends BaseModule
@@ -83,8 +86,20 @@ class Option extends BaseModule
     public static function configureServices(ServicesConfigurator $servicesConfigurator): void
     {
         $servicesConfigurator->load(self::getModuleCode().'\\', __DIR__)
-            ->exclude([__DIR__.'/I18n/*', __DIR__.'/Tests/*'])
+            ->exclude([
+                __DIR__.'/I18n/*',
+                __DIR__.'/Tests/*',
+                __DIR__.'/Service/Front/CartLineOptionSupplement.php',
+                __DIR__.'/EventListeners/RepricedCartListener.php',
+            ])
             ->autowire(true)
             ->autoconfigure(true);
+
+        // Before Thelia 3.5 the core does not ask what a module adds to a line, and a class
+        // that implements an unknown interface cannot be loaded.
+        if (interface_exists(CartLineSupplementProviderInterface::class)) {
+            $servicesConfigurator->set(CartLineOptionSupplement::class)->autowire(true)->autoconfigure(true);
+            $servicesConfigurator->set(RepricedCartListener::class)->autowire(true)->autoconfigure(true);
+        }
     }
 }

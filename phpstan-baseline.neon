@@ -1,0 +1,9 @@
+# Read by the CI of the module, which analyses it against the published Thelia.
+#
+# These two are registered only on a core that has the interface they rely on
+# (Option::configureServices()). To be removed once the module requires Thelia 3.5.
+parameters:
+    excludePaths:
+        analyse:
+            - Service/Front/CartLineOptionSupplement.php
+            - EventListeners/RepricedCartListener.php

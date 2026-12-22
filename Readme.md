@@ -116,6 +116,11 @@ A theme needs two things to follow the options:
 In the cart, the option amount is added to the price of the line it hangs under, because
 the cart total is computed from that column alone.
 
+A shop where a customer group has its own prices needs Thelia 3.5 or later. There, the core
+prices the lines again at the sign-in and before the payment, and asks the module what the
+options add (`CartLineOptionSupplement`). An older core puts the line back at the price of the
+product alone: the order is placed without the amount of the options.
+
 Once the order is placed, each option becomes an order line of its own and its amount is
 taken off the host line. The two figures, untaxed and taxed, are settled when the customer
 picks the option and copied as they are, so the order charges what the cart displayed.

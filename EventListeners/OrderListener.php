@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Option\EventListeners;
 
 use Option\Model\OptionCartItemOrderProductQuery;
+use Option\Service\Front\OptionCartItemService;
 use Option\Service\Front\OptionOrderProductService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Thelia\Core\Event\Order\OrderEvent;
@@ -25,8 +26,10 @@ class OrderListener implements EventSubscriberInterface
 {
     protected OptionOrderProductService $customizationOrderProductService;
 
-    public function __construct(OptionOrderProductService $customizationOrderProductService)
-    {
+    public function __construct(
+        OptionOrderProductService $customizationOrderProductService,
+        private readonly OptionCartItemService $optionCartItemService,
+    ) {
         $this->customizationOrderProductService = $customizationOrderProductService;
     }
 
@@ -53,6 +56,8 @@ class OrderListener implements EventSubscriberInterface
         if (null === $cartItemId) {
             return;
         }
+
+        $this->optionCartItemService->settleShares((int) $cartItemId);
 
         $optionCartItemOrderProducts = OptionCartItemOrderProductQuery::create()
             ->filterByCartItemOptionId($cartItemId)
