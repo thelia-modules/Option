@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Option;
 
 use Option\DependencyInjection\AdminApiResourcesPass;
+use Option\EventListeners\QuoteRequestGuardListener;
 use Option\EventListeners\RepricedCartListener;
 use Option\Service\Front\CartLineOptionSupplement;
 use Propel\Runtime\Connection\ConnectionInterface;
@@ -22,6 +23,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurat
 use Symfony\Component\Finder\Finder;
 use Thelia\Core\Install\Database;
 use Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface;
+use Thelia\Domain\Quote\QuoteFacade;
 use Thelia\Module\BaseModule;
 
 class Option extends BaseModule
@@ -91,6 +93,7 @@ class Option extends BaseModule
                 __DIR__.'/Tests/*',
                 __DIR__.'/Service/Front/CartLineOptionSupplement.php',
                 __DIR__.'/EventListeners/RepricedCartListener.php',
+                __DIR__.'/EventListeners/QuoteRequestGuardListener.php',
             ])
             ->autowire(true)
             ->autoconfigure(true);
@@ -100,6 +103,11 @@ class Option extends BaseModule
         if (interface_exists(CartLineSupplementProviderInterface::class)) {
             $servicesConfigurator->set(CartLineOptionSupplement::class)->autowire(true)->autoconfigure(true);
             $servicesConfigurator->set(RepricedCartListener::class)->autowire(true)->autoconfigure(true);
+        }
+
+        // Nor does it have quotes.
+        if (class_exists(QuoteFacade::class)) {
+            $servicesConfigurator->set(QuoteRequestGuardListener::class)->autowire(true)->autoconfigure(true);
         }
     }
 }

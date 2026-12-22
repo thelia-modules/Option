@@ -64,6 +64,7 @@ return [
     'The option will be applied to all products of this category.' => 'The option will be applied to all products of this category.',
     "This module doesn't contain any option yet. Click the button above to add one." => "This module doesn't contain any option yet. Click the button above to add one.",
     'View this option' => 'View this option',
+    'A quote cannot hold the options of a product. Take the options, or the products that have some, out of your cart to ask for a quote.' => 'A quote cannot hold the options of a product. Take the options, or the products that have some, out of your cart to ask for a quote.',
     'Accepted extensions, separated by commas' => 'Accepted extensions, separated by commas',
     'Add a choice' => 'Add a choice',
     'Attached files' => 'Attached files',

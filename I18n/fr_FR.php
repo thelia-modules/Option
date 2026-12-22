@@ -64,6 +64,7 @@ return [
     'The option will be applied to all products of this category.' => "L'option sera appliquée à tous les produits de cette catégorie.",
     "This module doesn't contain any option yet. Click the button above to add one." => 'Ce module ne contient encore aucune option. Cliquez sur le bouton ci-dessus pour en ajouter une.',
     'View this option' => 'Voir cette option',
+    'A quote cannot hold the options of a product. Take the options, or the products that have some, out of your cart to ask for a quote.' => "Un devis ne peut pas contenir les options d'un produit. Retirez de votre panier ces options, ou les produits qui en ont, pour demander un devis.",
     'Accepted extensions, separated by commas' => 'Extensions acceptées, séparées par des virgules',
     'Add a choice' => 'Ajouter un choix',
     'Attached files' => 'Fichiers joints',
