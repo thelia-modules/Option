@@ -52,15 +52,45 @@ An option is then attached to a product, a category or a template. Attaching it 
 category or a template covers every product underneath, which is usually how you want to
 manage a catalogue-wide option.
 
-An option can be flagged customizable. The customer then types a value when adding the
-product to their cart, instead of just ticking a box.
+The "Customer input" tab of an option says what the customer is asked for:
+
+| Input | What is kept |
+|---|---|
+| Checkbox | nothing more than the option itself |
+| Short text | up to 50 characters |
+| Long text | up to 2000 characters |
+| List of choices | one of the choices, each with its own surcharge |
+| Date | a date |
+| File | a file the customer sends |
+
+An option can be mandatory: the product is not added to the cart without it, whatever the
+way in (product page, front API, or any code that dispatches the add-to-cart event).
+
+The surcharge is an amount, or a percentage of the untaxed price of the product. It is
+taxed by the tax rule of the option. The surcharge of a choice is added to it. The weight of an option is not counted in the postage.
+
+### Files sent by the customers
+
+The accepted extensions and the maximum size are set on the configuration page of the
+module (by default pdf, jpg, jpeg and png, 5 MB). The content of the file must match its
+extension.
+
+Files are kept in `local/media/option`, outside the public directory, under a random name.
+The merchant downloads them from the order sheet. In the shop, only the customer the cart or
+the order belongs to can download them. A file that no cart line or order holds is removed
+48 hours after it was sent, by `maintenance:purge` or by its own command:
+
+```
+php bin/console option:files:purge --hours=48 --dry-run
+```
 
 ## Front office
 
 The options of a product are hung onto the core add-to-cart form, so the theme submits
 them in the very request that creates the cart line. There is nothing to add to the theme:
-the fields arrive under `thelia_cart_add[options][<optionId>]`, a checkbox for a plain
-option and a text field for a customizable one.
+the fields arrive under `thelia_cart_add[options][<optionId>]`, one per option, of the type
+its input asks for. A file is sent on its own as soon as it is picked, and the field carries
+the token it was given.
 
 An option the product does not accept has no field, so it cannot be submitted.
 
@@ -69,8 +99,15 @@ with the templates in `templates/theme_hook/`:
 
 | Hook | Where |
 |---|---|
-| `cart.item.bottom` | under each cart line |
+| `cart.item.bottom` | under each cart line, with a form to change the options |
 | `account-order.item.bottom` | under each line of a past order |
+
+A theme needs two things to follow the options:
+
+- the `options` field of the form has a `price_with_answers` variable in its view, a closure
+  `(float $price, bool $taxed): float` that returns a unit price once the answers are counted;
+- to put a removed line back with its options, submit the add-to-cart form with
+  `restored_cart_item_id`, the id the line had.
 
 ### Pricing
 
@@ -165,9 +202,38 @@ GET /api/front/cart_items/{id}
 }
 ```
 
-`CartItemOptions` is read-only. Options are written by submitting the add-to-cart form,
-which validates each option against the product and prices the line accordingly; a payload
-carrying `CartItemOptions` is rejected with a 400.
+The options are sent the same way when a product is added to the cart, under the rules of
+the product page. A mandatory option left out, an option the product does not take or a value
+that does not fit is refused with a 422:
+
+```
+POST /api/front/cart_items
+```
+
+```json
+{
+  "cart": "/api/front/carts/12",
+  "productSaleElements": "/api/front/product_sale_elements/34",
+  "quantity": 1,
+  "CartItemOptions": {
+    "options": [
+      {"optionId": 1, "value": "Happy birthday"},
+      {"optionId": 2}
+    ]
+  }
+}
+```
+
+The value is the text, the id of the choice, the date (`2027-01-15`) or the token of the
+file; a checkbox takes none. A file is sent first, in the `file` field of a multipart request,
+and the answer gives its token:
+
+```
+POST /api/front/options/{optionId}/files
+```
+
+The options of a line are not changed through the API: remove the line and add it again.
+Writing them needs Thelia 3.3 or later.
 
 The lines an option became are removed from every front read of an order, so a theme
 listing an order shows the products the customer chose and nothing else. Admin reads keep
