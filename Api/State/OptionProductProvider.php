@@ -8,13 +8,20 @@ use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Option\Api\Resource\Option;
+use Option\Enum\OptionInputType;
 use Option\Model\Map\OptionProductTableMap;
+use Option\Model\OptionChoice;
+use Option\Model\OptionProduct;
+use Option\Model\OptionProductQuery;
+use Option\Service\OptionPricer;
 use Option\Service\OptionService;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Collection\Collection;
 use Thelia\Api\Bridge\Propel\Extension\QueryResultCollectionExtensionInterface;
 use Thelia\Api\Bridge\Propel\Service\ApiResourcePropelTransformerService;
 use Thelia\Log\Tlog;
+use Thelia\Model\Currency;
+use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
 use Thelia\Model\Product;
 use Thelia\Model\ProductPriceQuery;
@@ -27,7 +34,8 @@ class OptionProductProvider implements ProviderInterface
         private ApiResourcePropelTransformerService $apiResourceService,
         private OptionService $optionService,
         private iterable $propelCollectionExtensions = [],
-        private iterable $propelItemExtensions = []
+        private iterable $propelItemExtensions = [],
+        private ?OptionPricer $optionPricer = null,
     ) {
     }
 
@@ -168,6 +176,16 @@ class OptionProductProvider implements ProviderInterface
                 ->setTaxedPromoPrice((float) $this->optionService->getOptionTaxedPrice($product, true));
         }
 
+        $optionProduct = OptionProductQuery::create()->findPk((int) $product->getVirtualColumn('option_id'));
+
+        if (null !== $optionProduct) {
+            $apiResource->inputType = $optionProduct->resolveInputType()->value;
+            $apiResource->required = (bool) $optionProduct->getIsRequired();
+            $apiResource->priceType = $optionProduct->resolvePriceType()->value;
+            $apiResource->percentage = (float) $optionProduct->getPercentage();
+            $apiResource->choices = $this->choicesOf($optionProduct, $context, $isFrontRead);
+        }
+
         // @todo The core exposes no public API to hydrate the i18n of a resource built from an
         //       arbitrary model (here a Product mapped to an Option resource — modelToResource()
         //       does not fit this atypical mapping). We call the private manageTranslatableResource()
@@ -197,6 +215,30 @@ class OptionProductProvider implements ProviderInterface
         }
 
         return $apiResource;
+    }
+
+    /**
+     * @return list<array{id: int, title: string, surcharge: float}>
+     */
+    private function choicesOf(OptionProduct $optionProduct, array $context, bool $isFrontRead): array
+    {
+        if (OptionInputType::Choice !== $optionProduct->resolveInputType()) {
+            return [];
+        }
+
+        $locale = (string) ($context['filters']['locale'] ?? Lang::getDefaultLanguage()->getLocale());
+        $currency = Currency::getDefaultCurrency();
+
+        return array_map(
+            fn (OptionChoice $choice): array => [
+                'id' => (int) $choice->getId(),
+                'title' => $choice->titleIn($locale),
+                'surcharge' => $isFrontRead && null !== $this->optionPricer
+                    ? $this->optionPricer->displayedChoiceSurcharge($optionProduct, (float) $choice->getSurcharge(), $currency)
+                    : (float) $choice->getSurcharge(),
+            ],
+            $optionProduct->choicesInOrder(),
+        );
     }
 
     /**

@@ -103,8 +103,8 @@ class CartItemOptions implements ResourceAddonInterface
     }
 
     /**
-     * Options are written through the option endpoints, which validate the
-     * customization form of each option and adjust the price of the cart item.
+     * Options are written by adding the product to the cart, on the front
+     * (CartItemOptionsProcessor), where each answer is judged and priced.
      * Accepting them here would persist unvalidated input and leave the line at
      * a price that does not cover what it carries.
      */
