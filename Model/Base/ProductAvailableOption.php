@@ -472,7 +472,7 @@ abstract class ProductAvailableOption implements ActiveRecordInterface
      * @param string|array|object|null $v new value
      * @return $this The current object (for fluent API support)
      */
-    public function setOptionAddedBy(?string $v = null): static
+    public function setOptionAddedBy($v): static
     {
         if (\is_string($v)) {
             // JSON as string needs to be decoded/encoded to get a reliable comparison (spaces, ...)
@@ -1170,7 +1170,7 @@ abstract class ProductAvailableOption implements ActiveRecordInterface
             return crc32(json_encode($primaryKeyFKs, JSON_UNESCAPED_UNICODE));
         }
 
-        return spl_object_hash($this);
+        return sprintf('%016x%016x', spl_object_id($this), 0);
     }
 
     /**
@@ -1694,6 +1694,32 @@ abstract class ProductAvailableOption implements ActiveRecordInterface
     {
         $query = ChildOptionCartItemOrderProductQuery::create(null, $criteria);
         $query->joinWith('OrderProductRelatedByOptionOrderProductId', $joinBehavior);
+
+        return $this->getOptionCartItemOrderProducts($query, $con);
+    }
+
+
+    /**
+     * If this collection has already been initialized with
+     * an identical criteria, it returns the collection.
+     * Otherwise if this ProductAvailableOption is new, it will return
+     * an empty collection; or if this ProductAvailableOption has previously
+     * been saved, it will retrieve related OptionCartItemOrderProducts from storage.
+     *
+     * This method is protected by default in order to keep the public
+     * api reasonable.  You can provide public methods for those you
+     * actually need in ProductAvailableOption.
+     *
+     * @param Criteria $criteria optional Criteria object to narrow the query
+     * @param ConnectionInterface $con optional connection object
+     * @param string $joinBehavior optional join type to use (defaults to Criteria::LEFT_JOIN)
+     * @return ObjectCollection|ChildOptionCartItemOrderProduct[] List of ChildOptionCartItemOrderProduct objects
+     * @phpstan-return ObjectCollection&\Traversable<ChildOptionCartItemOrderProduct}> List of ChildOptionCartItemOrderProduct objects
+     */
+    public function getOptionCartItemOrderProductsJoinOptionFile(?Criteria $criteria = null, ?ConnectionInterface $con = null, $joinBehavior = Criteria::LEFT_JOIN)
+    {
+        $query = ChildOptionCartItemOrderProductQuery::create(null, $criteria);
+        $query->joinWith('OptionFile', $joinBehavior);
 
         return $this->getOptionCartItemOrderProducts($query, $con);
     }

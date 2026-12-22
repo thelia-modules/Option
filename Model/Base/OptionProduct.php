@@ -6,6 +6,10 @@ use \Exception;
 use \PDO;
 use Option\Model\CategoryAvailableOption as ChildCategoryAvailableOption;
 use Option\Model\CategoryAvailableOptionQuery as ChildCategoryAvailableOptionQuery;
+use Option\Model\OptionChoice as ChildOptionChoice;
+use Option\Model\OptionChoiceQuery as ChildOptionChoiceQuery;
+use Option\Model\OptionFile as ChildOptionFile;
+use Option\Model\OptionFileQuery as ChildOptionFileQuery;
 use Option\Model\OptionProduct as ChildOptionProduct;
 use Option\Model\OptionProductQuery as ChildOptionProductQuery;
 use Option\Model\ProductAvailableOption as ChildProductAvailableOption;
@@ -14,6 +18,8 @@ use Option\Model\TemplateAvailableOption as ChildTemplateAvailableOption;
 use Option\Model\TemplateAvailableOptionQuery as ChildTemplateAvailableOptionQuery;
 use Option\Model\Event\OptionProductEvent;
 use Option\Model\Map\CategoryAvailableOptionTableMap;
+use Option\Model\Map\OptionChoiceTableMap;
+use Option\Model\Map\OptionFileTableMap;
 use Option\Model\Map\OptionProductTableMap;
 use Option\Model\Map\ProductAvailableOptionTableMap;
 use Option\Model\Map\TemplateAvailableOptionTableMap;
@@ -98,9 +104,54 @@ abstract class OptionProduct implements ActiveRecordInterface
     protected ?bool $is_customizable = null;
 
     /**
+     * The value for the input_type field.
+     *
+     * @var        string|null
+     */
+    protected ?string $input_type = null;
+
+    /**
+     * The value for the is_required field.
+     *
+     * Note: this column has a database default value of: false
+     * @var        boolean
+     */
+    protected ?bool $is_required = null;
+
+    /**
+     * The value for the price_type field.
+     *
+     * Note: this column has a database default value of: 'fixed'
+     * @var        string
+     */
+    protected ?string $price_type = null;
+
+    /**
+     * The value for the percentage field.
+     *
+     * Note: this column has a database default value of: '0.000000'
+     * @var        string
+     */
+    protected ?string $percentage = null;
+
+    /**
      * @var        Product
      */
     protected $aProduct;
+
+    /**
+     * @var        ObjectCollection|ChildOptionChoice[] Collection to store aggregation of ChildOptionChoice objects.
+     * @phpstan-var ObjectCollection&\Traversable<ChildOptionChoice> Collection to store aggregation of ChildOptionChoice objects.
+     */
+    protected $collOptionChoices;
+    protected $collOptionChoicesPartial;
+
+    /**
+     * @var        ObjectCollection|ChildOptionFile[] Collection to store aggregation of ChildOptionFile objects.
+     * @phpstan-var ObjectCollection&\Traversable<ChildOptionFile> Collection to store aggregation of ChildOptionFile objects.
+     */
+    protected $collOptionFiles;
+    protected $collOptionFilesPartial;
 
     /**
      * @var        ObjectCollection|ChildProductAvailableOption[] Collection to store aggregation of ChildProductAvailableOption objects.
@@ -133,6 +184,20 @@ abstract class OptionProduct implements ActiveRecordInterface
 
     /**
      * An array of objects scheduled for deletion.
+     * @var ObjectCollection|ChildOptionChoice[]
+     * @phpstan-var ObjectCollection&\Traversable<ChildOptionChoice>
+     */
+    protected $optionChoicesScheduledForDeletion = null;
+
+    /**
+     * An array of objects scheduled for deletion.
+     * @var ObjectCollection|ChildOptionFile[]
+     * @phpstan-var ObjectCollection&\Traversable<ChildOptionFile>
+     */
+    protected $optionFilesScheduledForDeletion = null;
+
+    /**
+     * An array of objects scheduled for deletion.
      * @var ObjectCollection|ChildProductAvailableOption[]
      * @phpstan-var ObjectCollection&\Traversable<ChildProductAvailableOption>
      */
@@ -161,6 +226,9 @@ abstract class OptionProduct implements ActiveRecordInterface
     public function applyDefaultValues(): void
     {
         $this->is_customizable = false;
+        $this->is_required = false;
+        $this->price_type = 'fixed';
+        $this->percentage = '0.000000';
     }
 
     /**
@@ -431,6 +499,56 @@ abstract class OptionProduct implements ActiveRecordInterface
     }
 
     /**
+     * Get the [input_type] column value.
+     *
+     * @return string|null
+     */
+    public function getInputType(): ?string
+    {
+        return $this->input_type;
+    }
+
+    /**
+     * Get the [is_required] column value.
+     *
+     * @return boolean
+     */
+    public function getIsRequired(): ?bool
+    {
+        return $this->is_required;
+    }
+
+    /**
+     * Get the [is_required] column value.
+     *
+     * @return boolean
+     */
+    public function isRequired(): ?bool
+    {
+        return $this->getIsRequired();
+    }
+
+    /**
+     * Get the [price_type] column value.
+     *
+     * @return string
+     */
+    public function getPriceType(): ?string
+    {
+        return $this->price_type;
+    }
+
+    /**
+     * Get the [percentage] column value.
+     *
+     * @return string
+     */
+    public function getPercentage(): ?string
+    {
+        return $this->percentage;
+    }
+
+    /**
      * Set the value of [id] column.
      *
      * @param int $v New value
@@ -490,13 +608,101 @@ abstract class OptionProduct implements ActiveRecordInterface
             if (\is_string($v)) {
                 $v = \in_array(strtolower($v), array('false', 'off', '-', 'no', 'n', '0', '')) ? false : true;
             } else {
-                $v = (boolean) $v;
+                $v = (bool) $v;
             }
         }
 
         if ($this->is_customizable !== $v) {
             $this->is_customizable = $v;
             $this->modifiedColumns[OptionProductTableMap::COL_IS_CUSTOMIZABLE] = true;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Set the value of [input_type] column.
+     *
+     * @param string|null $v New value
+     * @return $this The current object (for fluent API support)
+     */
+    public function setInputType(?string $v = null): static
+    {
+        if ($v !== null) {
+            $v = (string) $v;
+        }
+
+        if ($this->input_type !== $v) {
+            $this->input_type = $v;
+            $this->modifiedColumns[OptionProductTableMap::COL_INPUT_TYPE] = true;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Sets the value of the [is_required] column.
+     * Non-boolean arguments are converted using the following rules:
+     *   * 1, '1', 'true',  'on',  and 'yes' are converted to boolean true
+     *   * 0, '0', 'false', 'off', and 'no'  are converted to boolean false
+     * Check on string values is case insensitive (so 'FaLsE' is seen as 'false').
+     *
+     * @param bool|integer|string $v The new value
+     * @return $this The current object (for fluent API support)
+     */
+    public function setIsRequired($v): static
+    {
+        if ($v !== null) {
+            if (\is_string($v)) {
+                $v = \in_array(strtolower($v), array('false', 'off', '-', 'no', 'n', '0', '')) ? false : true;
+            } else {
+                $v = (bool) $v;
+            }
+        }
+
+        if ($this->is_required !== $v) {
+            $this->is_required = $v;
+            $this->modifiedColumns[OptionProductTableMap::COL_IS_REQUIRED] = true;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Set the value of [price_type] column.
+     *
+     * @param string $v New value
+     * @return $this The current object (for fluent API support)
+     */
+    public function setPriceType(?string $v = null): static
+    {
+        if ($v !== null) {
+            $v = (string) $v;
+        }
+
+        if ($this->price_type !== $v) {
+            $this->price_type = $v;
+            $this->modifiedColumns[OptionProductTableMap::COL_PRICE_TYPE] = true;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Set the value of [percentage] column.
+     *
+     * @param string $v New value
+     * @return $this The current object (for fluent API support)
+     */
+    public function setPercentage(?string $v = null): static
+    {
+        if ($v !== null) {
+            $v = (string) $v;
+        }
+
+        if ($this->percentage !== $v) {
+            $this->percentage = $v;
+            $this->modifiedColumns[OptionProductTableMap::COL_PERCENTAGE] = true;
         }
 
         return $this;
@@ -513,6 +719,18 @@ abstract class OptionProduct implements ActiveRecordInterface
     public function hasOnlyDefaultValues(): bool
     {
             if ($this->is_customizable !== false) {
+                return false;
+            }
+
+            if ($this->is_required !== false) {
+                return false;
+            }
+
+            if ($this->price_type !== 'fixed') {
+                return false;
+            }
+
+            if ($this->percentage !== '0.000000') {
                 return false;
             }
 
@@ -549,7 +767,19 @@ abstract class OptionProduct implements ActiveRecordInterface
             $this->product_id = (null !== $col) ? (int) $col : null;
 
             $col = $row[TableMap::TYPE_NUM == $indexType ? 2 + $startcol : OptionProductTableMap::translateFieldName('IsCustomizable', TableMap::TYPE_PHPNAME, $indexType)];
-            $this->is_customizable = (null !== $col) ? (boolean) $col : null;
+            $this->is_customizable = (null !== $col) ? (bool) $col : null;
+
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 3 + $startcol : OptionProductTableMap::translateFieldName('InputType', TableMap::TYPE_PHPNAME, $indexType)];
+            $this->input_type = (null !== $col) ? (string) $col : null;
+
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 4 + $startcol : OptionProductTableMap::translateFieldName('IsRequired', TableMap::TYPE_PHPNAME, $indexType)];
+            $this->is_required = (null !== $col) ? (bool) $col : null;
+
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 5 + $startcol : OptionProductTableMap::translateFieldName('PriceType', TableMap::TYPE_PHPNAME, $indexType)];
+            $this->price_type = (null !== $col) ? (string) $col : null;
+
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 6 + $startcol : OptionProductTableMap::translateFieldName('Percentage', TableMap::TYPE_PHPNAME, $indexType)];
+            $this->percentage = (null !== $col) ? (string) $col : null;
 
             $this->resetModified();
             $this->setNew(false);
@@ -558,7 +788,7 @@ abstract class OptionProduct implements ActiveRecordInterface
                 $this->ensureConsistency();
             }
 
-            return $startcol + 3; // 3 = OptionProductTableMap::NUM_HYDRATE_COLUMNS.
+            return $startcol + 7; // 7 = OptionProductTableMap::NUM_HYDRATE_COLUMNS.
 
         } catch (Exception $e) {
             throw new PropelException(sprintf('Error populating %s object', '\\Option\\Model\\OptionProduct'), 0, $e);
@@ -624,6 +854,10 @@ abstract class OptionProduct implements ActiveRecordInterface
         if ($deep) {  // also de-associate any related objects?
 
             $this->aProduct = null;
+            $this->collOptionChoices = null;
+
+            $this->collOptionFiles = null;
+
             $this->collProductAvailableOptions = null;
 
             $this->collCategoryAvailableOptions = null;
@@ -756,6 +990,41 @@ abstract class OptionProduct implements ActiveRecordInterface
                 $this->resetModified();
             }
 
+            if ($this->optionChoicesScheduledForDeletion !== null) {
+                if (!$this->optionChoicesScheduledForDeletion->isEmpty()) {
+                    \Option\Model\OptionChoiceQuery::create()
+                        ->filterByPrimaryKeys($this->optionChoicesScheduledForDeletion->getPrimaryKeys(false))
+                        ->delete($con);
+                    $this->optionChoicesScheduledForDeletion = null;
+                }
+            }
+
+            if ($this->collOptionChoices !== null) {
+                foreach ($this->collOptionChoices as $referrerFK) {
+                    if (!$referrerFK->isDeleted() && ($referrerFK->isNew() || $referrerFK->isModified())) {
+                        $affectedRows += $referrerFK->save($con);
+                    }
+                }
+            }
+
+            if ($this->optionFilesScheduledForDeletion !== null) {
+                if (!$this->optionFilesScheduledForDeletion->isEmpty()) {
+                    foreach ($this->optionFilesScheduledForDeletion as $optionFile) {
+                        // need to save related object because we set the relation to null
+                        $optionFile->save($con);
+                    }
+                    $this->optionFilesScheduledForDeletion = null;
+                }
+            }
+
+            if ($this->collOptionFiles !== null) {
+                foreach ($this->collOptionFiles as $referrerFK) {
+                    if (!$referrerFK->isDeleted() && ($referrerFK->isNew() || $referrerFK->isModified())) {
+                        $affectedRows += $referrerFK->save($con);
+                    }
+                }
+            }
+
             if ($this->productAvailableOptionsScheduledForDeletion !== null) {
                 if (!$this->productAvailableOptionsScheduledForDeletion->isEmpty()) {
                     \Option\Model\ProductAvailableOptionQuery::create()
@@ -842,6 +1111,18 @@ abstract class OptionProduct implements ActiveRecordInterface
         if ($this->isColumnModified(OptionProductTableMap::COL_IS_CUSTOMIZABLE)) {
             $modifiedColumns[':p' . $index++]  = '`is_customizable`';
         }
+        if ($this->isColumnModified(OptionProductTableMap::COL_INPUT_TYPE)) {
+            $modifiedColumns[':p' . $index++]  = '`input_type`';
+        }
+        if ($this->isColumnModified(OptionProductTableMap::COL_IS_REQUIRED)) {
+            $modifiedColumns[':p' . $index++]  = '`is_required`';
+        }
+        if ($this->isColumnModified(OptionProductTableMap::COL_PRICE_TYPE)) {
+            $modifiedColumns[':p' . $index++]  = '`price_type`';
+        }
+        if ($this->isColumnModified(OptionProductTableMap::COL_PERCENTAGE)) {
+            $modifiedColumns[':p' . $index++]  = '`percentage`';
+        }
 
         $sql = sprintf(
             'INSERT INTO `option_product` (%s) VALUES (%s)',
@@ -863,6 +1144,22 @@ abstract class OptionProduct implements ActiveRecordInterface
                         break;
                     case '`is_customizable`':
                         $stmt->bindValue($identifier, (int) $this->is_customizable, PDO::PARAM_INT);
+
+                        break;
+                    case '`input_type`':
+                        $stmt->bindValue($identifier, $this->input_type, PDO::PARAM_STR);
+
+                        break;
+                    case '`is_required`':
+                        $stmt->bindValue($identifier, (int) $this->is_required, PDO::PARAM_INT);
+
+                        break;
+                    case '`price_type`':
+                        $stmt->bindValue($identifier, $this->price_type, PDO::PARAM_STR);
+
+                        break;
+                    case '`percentage`':
+                        $stmt->bindValue($identifier, $this->percentage, PDO::PARAM_STR);
 
                         break;
                 }
@@ -936,6 +1233,18 @@ abstract class OptionProduct implements ActiveRecordInterface
             case 2:
                 return $this->getIsCustomizable();
 
+            case 3:
+                return $this->getInputType();
+
+            case 4:
+                return $this->getIsRequired();
+
+            case 5:
+                return $this->getPriceType();
+
+            case 6:
+                return $this->getPercentage();
+
             default:
                 return null;
         } // switch()
@@ -967,6 +1276,10 @@ abstract class OptionProduct implements ActiveRecordInterface
             $keys[0] => $this->getId(),
             $keys[1] => $this->getProductId(),
             $keys[2] => $this->getIsCustomizable(),
+            $keys[3] => $this->getInputType(),
+            $keys[4] => $this->getIsRequired(),
+            $keys[5] => $this->getPriceType(),
+            $keys[6] => $this->getPercentage(),
         ];
         $virtualColumns = $this->virtualColumns;
         foreach ($virtualColumns as $key => $virtualColumn) {
@@ -988,6 +1301,36 @@ abstract class OptionProduct implements ActiveRecordInterface
                 }
 
                 $result[$key] = $this->aProduct->toArray($keyType, $includeLazyLoadColumns,  $alreadyDumpedObjects, true);
+            }
+            if (null !== $this->collOptionChoices) {
+
+                switch ($keyType) {
+                    case TableMap::TYPE_CAMELNAME:
+                        $key = 'optionChoices';
+                        break;
+                    case TableMap::TYPE_FIELDNAME:
+                        $key = 'option_choices';
+                        break;
+                    default:
+                        $key = 'OptionChoices';
+                }
+
+                $result[$key] = $this->collOptionChoices->toArray(null, false, $keyType, $includeLazyLoadColumns, $alreadyDumpedObjects);
+            }
+            if (null !== $this->collOptionFiles) {
+
+                switch ($keyType) {
+                    case TableMap::TYPE_CAMELNAME:
+                        $key = 'optionFiles';
+                        break;
+                    case TableMap::TYPE_FIELDNAME:
+                        $key = 'option_files';
+                        break;
+                    default:
+                        $key = 'OptionFiles';
+                }
+
+                $result[$key] = $this->collOptionFiles->toArray(null, false, $keyType, $includeLazyLoadColumns, $alreadyDumpedObjects);
             }
             if (null !== $this->collProductAvailableOptions) {
 
@@ -1079,6 +1422,18 @@ abstract class OptionProduct implements ActiveRecordInterface
             case 2:
                 $this->setIsCustomizable($value);
                 break;
+            case 3:
+                $this->setInputType($value);
+                break;
+            case 4:
+                $this->setIsRequired($value);
+                break;
+            case 5:
+                $this->setPriceType($value);
+                break;
+            case 6:
+                $this->setPercentage($value);
+                break;
         } // switch()
 
         return $this;
@@ -1113,6 +1468,18 @@ abstract class OptionProduct implements ActiveRecordInterface
         }
         if (array_key_exists($keys[2], $arr)) {
             $this->setIsCustomizable($arr[$keys[2]]);
+        }
+        if (array_key_exists($keys[3], $arr)) {
+            $this->setInputType($arr[$keys[3]]);
+        }
+        if (array_key_exists($keys[4], $arr)) {
+            $this->setIsRequired($arr[$keys[4]]);
+        }
+        if (array_key_exists($keys[5], $arr)) {
+            $this->setPriceType($arr[$keys[5]]);
+        }
+        if (array_key_exists($keys[6], $arr)) {
+            $this->setPercentage($arr[$keys[6]]);
         }
 
         return $this;
@@ -1166,6 +1533,18 @@ abstract class OptionProduct implements ActiveRecordInterface
         if ($this->isColumnModified(OptionProductTableMap::COL_IS_CUSTOMIZABLE)) {
             $criteria->add(OptionProductTableMap::COL_IS_CUSTOMIZABLE, $this->is_customizable);
         }
+        if ($this->isColumnModified(OptionProductTableMap::COL_INPUT_TYPE)) {
+            $criteria->add(OptionProductTableMap::COL_INPUT_TYPE, $this->input_type);
+        }
+        if ($this->isColumnModified(OptionProductTableMap::COL_IS_REQUIRED)) {
+            $criteria->add(OptionProductTableMap::COL_IS_REQUIRED, $this->is_required);
+        }
+        if ($this->isColumnModified(OptionProductTableMap::COL_PRICE_TYPE)) {
+            $criteria->add(OptionProductTableMap::COL_PRICE_TYPE, $this->price_type);
+        }
+        if ($this->isColumnModified(OptionProductTableMap::COL_PERCENTAGE)) {
+            $criteria->add(OptionProductTableMap::COL_PERCENTAGE, $this->percentage);
+        }
 
         return $criteria;
     }
@@ -1207,7 +1586,7 @@ abstract class OptionProduct implements ActiveRecordInterface
             return crc32(json_encode($primaryKeyFKs, JSON_UNESCAPED_UNICODE));
         }
 
-        return spl_object_hash($this);
+        return sprintf('%016x%016x', spl_object_id($this), 0);
     }
 
     /**
@@ -1256,11 +1635,27 @@ abstract class OptionProduct implements ActiveRecordInterface
     {
         $copyObj->setProductId($this->getProductId());
         $copyObj->setIsCustomizable($this->getIsCustomizable());
+        $copyObj->setInputType($this->getInputType());
+        $copyObj->setIsRequired($this->getIsRequired());
+        $copyObj->setPriceType($this->getPriceType());
+        $copyObj->setPercentage($this->getPercentage());
 
         if ($deepCopy) {
             // important: temporarily setNew(false) because this affects the behavior of
             // the getter/setter methods for fkey referrer objects.
             $copyObj->setNew(false);
+
+            foreach ($this->getOptionChoices() as $relObj) {
+                if ($relObj !== $this) {  // ensure that we don't try to copy a reference to ourselves
+                    $copyObj->addOptionChoice($relObj->copy($deepCopy));
+                }
+            }
+
+            foreach ($this->getOptionFiles() as $relObj) {
+                if ($relObj !== $this) {  // ensure that we don't try to copy a reference to ourselves
+                    $copyObj->addOptionFile($relObj->copy($deepCopy));
+                }
+            }
 
             foreach ($this->getProductAvailableOptions() as $relObj) {
                 if ($relObj !== $this) {  // ensure that we don't try to copy a reference to ourselves
@@ -1372,6 +1767,14 @@ abstract class OptionProduct implements ActiveRecordInterface
      */
     public function initRelation($relationName): void
     {
+        if ('OptionChoice' === $relationName) {
+            $this->initOptionChoices();
+            return;
+        }
+        if ('OptionFile' === $relationName) {
+            $this->initOptionFiles();
+            return;
+        }
         if ('ProductAvailableOption' === $relationName) {
             $this->initProductAvailableOptions();
             return;
@@ -1384,6 +1787,484 @@ abstract class OptionProduct implements ActiveRecordInterface
             $this->initTemplateAvailableOptions();
             return;
         }
+    }
+
+    /**
+     * Clears out the collOptionChoices collection
+     *
+     * This does not modify the database; however, it will remove any associated objects, causing
+     * them to be refetched by subsequent calls to accessor method.
+     *
+     * @return $this
+     * @see addOptionChoices()
+     */
+    public function clearOptionChoices()
+    {
+        $this->collOptionChoices = null; // important to set this to NULL since that means it is uninitialized
+
+        return $this;
+    }
+
+    /**
+     * Reset is the collOptionChoices collection loaded partially.
+     *
+     * @return void
+     */
+    public function resetPartialOptionChoices($v = true): void
+    {
+        $this->collOptionChoicesPartial = $v;
+    }
+
+    /**
+     * Initializes the collOptionChoices collection.
+     *
+     * By default this just sets the collOptionChoices collection to an empty array (like clearcollOptionChoices());
+     * however, you may wish to override this method in your stub class to provide setting appropriate
+     * to your application -- for example, setting the initial array to the values stored in database.
+     *
+     * @param bool $overrideExisting If set to true, the method call initializes
+     *                                        the collection even if it is not empty
+     *
+     * @return void
+     */
+    public function initOptionChoices(bool $overrideExisting = true): void
+    {
+        if (null !== $this->collOptionChoices && !$overrideExisting) {
+            return;
+        }
+
+        $collectionClassName = OptionChoiceTableMap::getTableMap()->getCollectionClassName();
+
+        $this->collOptionChoices = new $collectionClassName;
+        $this->collOptionChoices->setModel('\Option\Model\OptionChoice');
+    }
+
+    /**
+     * Gets an array of ChildOptionChoice objects which contain a foreign key that references this object.
+     *
+     * If the $criteria is not null, it is used to always fetch the results from the database.
+     * Otherwise the results are fetched from the database the first time, then cached.
+     * Next time the same method is called without $criteria, the cached collection is returned.
+     * If this ChildOptionProduct is new, it will return
+     * an empty collection or the current collection; the criteria is ignored on a new object.
+     *
+     * @param Criteria $criteria optional Criteria object to narrow the query
+     * @param ConnectionInterface $con optional connection object
+     * @return ObjectCollection|ChildOptionChoice[] List of ChildOptionChoice objects
+     * @phpstan-return ObjectCollection&\Traversable<ChildOptionChoice> List of ChildOptionChoice objects
+     * @throws \Propel\Runtime\Exception\PropelException
+     */
+    public function getOptionChoices(?Criteria $criteria = null, ?ConnectionInterface $con = null)
+    {
+        $partial = $this->collOptionChoicesPartial && !$this->isNew();
+        if (null === $this->collOptionChoices || null !== $criteria || $partial) {
+            if ($this->isNew()) {
+                // return empty collection
+                if (null === $this->collOptionChoices) {
+                    $this->initOptionChoices();
+                } else {
+                    $collectionClassName = OptionChoiceTableMap::getTableMap()->getCollectionClassName();
+
+                    $collOptionChoices = new $collectionClassName;
+                    $collOptionChoices->setModel('\Option\Model\OptionChoice');
+
+                    return $collOptionChoices;
+                }
+            } else {
+                $collOptionChoices = ChildOptionChoiceQuery::create(null, $criteria)
+                    ->filterByOptionProduct($this)
+                    ->find($con);
+
+                if (null !== $criteria) {
+                    if (false !== $this->collOptionChoicesPartial && count($collOptionChoices)) {
+                        $this->initOptionChoices(false);
+
+                        foreach ($collOptionChoices as $obj) {
+                            if (false == $this->collOptionChoices->contains($obj)) {
+                                $this->collOptionChoices->append($obj);
+                            }
+                        }
+
+                        $this->collOptionChoicesPartial = true;
+                    }
+
+                    return $collOptionChoices;
+                }
+
+                if ($partial && $this->collOptionChoices) {
+                    foreach ($this->collOptionChoices as $obj) {
+                        if ($obj->isNew()) {
+                            $collOptionChoices[] = $obj;
+                        }
+                    }
+                }
+
+                $this->collOptionChoices = $collOptionChoices;
+                $this->collOptionChoicesPartial = false;
+            }
+        }
+
+        return $this->collOptionChoices;
+    }
+
+    /**
+     * Sets a collection of ChildOptionChoice objects related by a one-to-many relationship
+     * to the current object.
+     * It will also schedule objects for deletion based on a diff between old objects (aka persisted)
+     * and new objects from the given Propel collection.
+     *
+     * @param Collection $optionChoices A Propel collection.
+     * @param ConnectionInterface $con Optional connection object
+     * @return $this The current object (for fluent API support)
+     */
+    public function setOptionChoices(Collection $optionChoices, ?ConnectionInterface $con = null)
+    {
+        /** @var ChildOptionChoice[] $optionChoicesToDelete */
+        $optionChoicesToDelete = $this->getOptionChoices(new Criteria(), $con)->diff($optionChoices);
+
+
+        $this->optionChoicesScheduledForDeletion = $optionChoicesToDelete;
+
+        foreach ($optionChoicesToDelete as $optionChoiceRemoved) {
+            $optionChoiceRemoved->setOptionProduct(null);
+        }
+
+        $this->collOptionChoices = null;
+        foreach ($optionChoices as $optionChoice) {
+            $this->addOptionChoice($optionChoice);
+        }
+
+        $this->collOptionChoices = $optionChoices;
+        $this->collOptionChoicesPartial = false;
+
+        return $this;
+    }
+
+    /**
+     * Returns the number of related OptionChoice objects.
+     *
+     * @param Criteria $criteria
+     * @param bool $distinct
+     * @param ConnectionInterface $con
+     * @return int Count of related OptionChoice objects.
+     * @throws \Propel\Runtime\Exception\PropelException
+     */
+    public function countOptionChoices(?Criteria $criteria = null, bool $distinct = false, ?ConnectionInterface $con = null): int
+    {
+        $partial = $this->collOptionChoicesPartial && !$this->isNew();
+        if (null === $this->collOptionChoices || null !== $criteria || $partial) {
+            if ($this->isNew() && null === $this->collOptionChoices) {
+                return 0;
+            }
+
+            if ($partial && !$criteria) {
+                return count($this->getOptionChoices());
+            }
+
+            $query = ChildOptionChoiceQuery::create(null, $criteria);
+            if ($distinct) {
+                $query->distinct();
+            }
+
+            return $query
+                ->filterByOptionProduct($this)
+                ->count($con);
+        }
+
+        return count($this->collOptionChoices);
+    }
+
+    /**
+     * Method called to associate a ChildOptionChoice object to this object
+     * through the ChildOptionChoice foreign key attribute.
+     *
+     * @param ChildOptionChoice $l ChildOptionChoice
+     * @return $this The current object (for fluent API support)
+     */
+    public function addOptionChoice(ChildOptionChoice $l)
+    {
+        if ($this->collOptionChoices === null) {
+            $this->initOptionChoices();
+            $this->collOptionChoicesPartial = true;
+        }
+
+        if (!$this->collOptionChoices->contains($l)) {
+            $this->doAddOptionChoice($l);
+
+            if ($this->optionChoicesScheduledForDeletion and $this->optionChoicesScheduledForDeletion->contains($l)) {
+                $this->optionChoicesScheduledForDeletion->remove($this->optionChoicesScheduledForDeletion->search($l));
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param ChildOptionChoice $optionChoice The ChildOptionChoice object to add.
+     */
+    protected function doAddOptionChoice(ChildOptionChoice $optionChoice): void
+    {
+        $this->collOptionChoices[]= $optionChoice;
+        $optionChoice->setOptionProduct($this);
+    }
+
+    /**
+     * @param ChildOptionChoice $optionChoice The ChildOptionChoice object to remove.
+     * @return $this The current object (for fluent API support)
+     */
+    public function removeOptionChoice(ChildOptionChoice $optionChoice)
+    {
+        if ($this->getOptionChoices()->contains($optionChoice)) {
+            $pos = $this->collOptionChoices->search($optionChoice);
+            $this->collOptionChoices->remove($pos);
+            if (null === $this->optionChoicesScheduledForDeletion) {
+                $this->optionChoicesScheduledForDeletion = clone $this->collOptionChoices;
+                $this->optionChoicesScheduledForDeletion->clear();
+            }
+            $this->optionChoicesScheduledForDeletion[]= clone $optionChoice;
+            $optionChoice->setOptionProduct(null);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Clears out the collOptionFiles collection
+     *
+     * This does not modify the database; however, it will remove any associated objects, causing
+     * them to be refetched by subsequent calls to accessor method.
+     *
+     * @return $this
+     * @see addOptionFiles()
+     */
+    public function clearOptionFiles()
+    {
+        $this->collOptionFiles = null; // important to set this to NULL since that means it is uninitialized
+
+        return $this;
+    }
+
+    /**
+     * Reset is the collOptionFiles collection loaded partially.
+     *
+     * @return void
+     */
+    public function resetPartialOptionFiles($v = true): void
+    {
+        $this->collOptionFilesPartial = $v;
+    }
+
+    /**
+     * Initializes the collOptionFiles collection.
+     *
+     * By default this just sets the collOptionFiles collection to an empty array (like clearcollOptionFiles());
+     * however, you may wish to override this method in your stub class to provide setting appropriate
+     * to your application -- for example, setting the initial array to the values stored in database.
+     *
+     * @param bool $overrideExisting If set to true, the method call initializes
+     *                                        the collection even if it is not empty
+     *
+     * @return void
+     */
+    public function initOptionFiles(bool $overrideExisting = true): void
+    {
+        if (null !== $this->collOptionFiles && !$overrideExisting) {
+            return;
+        }
+
+        $collectionClassName = OptionFileTableMap::getTableMap()->getCollectionClassName();
+
+        $this->collOptionFiles = new $collectionClassName;
+        $this->collOptionFiles->setModel('\Option\Model\OptionFile');
+    }
+
+    /**
+     * Gets an array of ChildOptionFile objects which contain a foreign key that references this object.
+     *
+     * If the $criteria is not null, it is used to always fetch the results from the database.
+     * Otherwise the results are fetched from the database the first time, then cached.
+     * Next time the same method is called without $criteria, the cached collection is returned.
+     * If this ChildOptionProduct is new, it will return
+     * an empty collection or the current collection; the criteria is ignored on a new object.
+     *
+     * @param Criteria $criteria optional Criteria object to narrow the query
+     * @param ConnectionInterface $con optional connection object
+     * @return ObjectCollection|ChildOptionFile[] List of ChildOptionFile objects
+     * @phpstan-return ObjectCollection&\Traversable<ChildOptionFile> List of ChildOptionFile objects
+     * @throws \Propel\Runtime\Exception\PropelException
+     */
+    public function getOptionFiles(?Criteria $criteria = null, ?ConnectionInterface $con = null)
+    {
+        $partial = $this->collOptionFilesPartial && !$this->isNew();
+        if (null === $this->collOptionFiles || null !== $criteria || $partial) {
+            if ($this->isNew()) {
+                // return empty collection
+                if (null === $this->collOptionFiles) {
+                    $this->initOptionFiles();
+                } else {
+                    $collectionClassName = OptionFileTableMap::getTableMap()->getCollectionClassName();
+
+                    $collOptionFiles = new $collectionClassName;
+                    $collOptionFiles->setModel('\Option\Model\OptionFile');
+
+                    return $collOptionFiles;
+                }
+            } else {
+                $collOptionFiles = ChildOptionFileQuery::create(null, $criteria)
+                    ->filterByOptionProduct($this)
+                    ->find($con);
+
+                if (null !== $criteria) {
+                    if (false !== $this->collOptionFilesPartial && count($collOptionFiles)) {
+                        $this->initOptionFiles(false);
+
+                        foreach ($collOptionFiles as $obj) {
+                            if (false == $this->collOptionFiles->contains($obj)) {
+                                $this->collOptionFiles->append($obj);
+                            }
+                        }
+
+                        $this->collOptionFilesPartial = true;
+                    }
+
+                    return $collOptionFiles;
+                }
+
+                if ($partial && $this->collOptionFiles) {
+                    foreach ($this->collOptionFiles as $obj) {
+                        if ($obj->isNew()) {
+                            $collOptionFiles[] = $obj;
+                        }
+                    }
+                }
+
+                $this->collOptionFiles = $collOptionFiles;
+                $this->collOptionFilesPartial = false;
+            }
+        }
+
+        return $this->collOptionFiles;
+    }
+
+    /**
+     * Sets a collection of ChildOptionFile objects related by a one-to-many relationship
+     * to the current object.
+     * It will also schedule objects for deletion based on a diff between old objects (aka persisted)
+     * and new objects from the given Propel collection.
+     *
+     * @param Collection $optionFiles A Propel collection.
+     * @param ConnectionInterface $con Optional connection object
+     * @return $this The current object (for fluent API support)
+     */
+    public function setOptionFiles(Collection $optionFiles, ?ConnectionInterface $con = null)
+    {
+        /** @var ChildOptionFile[] $optionFilesToDelete */
+        $optionFilesToDelete = $this->getOptionFiles(new Criteria(), $con)->diff($optionFiles);
+
+
+        $this->optionFilesScheduledForDeletion = $optionFilesToDelete;
+
+        foreach ($optionFilesToDelete as $optionFileRemoved) {
+            $optionFileRemoved->setOptionProduct(null);
+        }
+
+        $this->collOptionFiles = null;
+        foreach ($optionFiles as $optionFile) {
+            $this->addOptionFile($optionFile);
+        }
+
+        $this->collOptionFiles = $optionFiles;
+        $this->collOptionFilesPartial = false;
+
+        return $this;
+    }
+
+    /**
+     * Returns the number of related OptionFile objects.
+     *
+     * @param Criteria $criteria
+     * @param bool $distinct
+     * @param ConnectionInterface $con
+     * @return int Count of related OptionFile objects.
+     * @throws \Propel\Runtime\Exception\PropelException
+     */
+    public function countOptionFiles(?Criteria $criteria = null, bool $distinct = false, ?ConnectionInterface $con = null): int
+    {
+        $partial = $this->collOptionFilesPartial && !$this->isNew();
+        if (null === $this->collOptionFiles || null !== $criteria || $partial) {
+            if ($this->isNew() && null === $this->collOptionFiles) {
+                return 0;
+            }
+
+            if ($partial && !$criteria) {
+                return count($this->getOptionFiles());
+            }
+
+            $query = ChildOptionFileQuery::create(null, $criteria);
+            if ($distinct) {
+                $query->distinct();
+            }
+
+            return $query
+                ->filterByOptionProduct($this)
+                ->count($con);
+        }
+
+        return count($this->collOptionFiles);
+    }
+
+    /**
+     * Method called to associate a ChildOptionFile object to this object
+     * through the ChildOptionFile foreign key attribute.
+     *
+     * @param ChildOptionFile $l ChildOptionFile
+     * @return $this The current object (for fluent API support)
+     */
+    public function addOptionFile(ChildOptionFile $l)
+    {
+        if ($this->collOptionFiles === null) {
+            $this->initOptionFiles();
+            $this->collOptionFilesPartial = true;
+        }
+
+        if (!$this->collOptionFiles->contains($l)) {
+            $this->doAddOptionFile($l);
+
+            if ($this->optionFilesScheduledForDeletion and $this->optionFilesScheduledForDeletion->contains($l)) {
+                $this->optionFilesScheduledForDeletion->remove($this->optionFilesScheduledForDeletion->search($l));
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param ChildOptionFile $optionFile The ChildOptionFile object to add.
+     */
+    protected function doAddOptionFile(ChildOptionFile $optionFile): void
+    {
+        $this->collOptionFiles[]= $optionFile;
+        $optionFile->setOptionProduct($this);
+    }
+
+    /**
+     * @param ChildOptionFile $optionFile The ChildOptionFile object to remove.
+     * @return $this The current object (for fluent API support)
+     */
+    public function removeOptionFile(ChildOptionFile $optionFile)
+    {
+        if ($this->getOptionFiles()->contains($optionFile)) {
+            $pos = $this->collOptionFiles->search($optionFile);
+            $this->collOptionFiles->remove($pos);
+            if (null === $this->optionFilesScheduledForDeletion) {
+                $this->optionFilesScheduledForDeletion = clone $this->collOptionFiles;
+                $this->optionFilesScheduledForDeletion->clear();
+            }
+            $this->optionFilesScheduledForDeletion[]= $optionFile;
+            $optionFile->setOptionProduct(null);
+        }
+
+        return $this;
     }
 
     /**
@@ -2196,6 +3077,10 @@ abstract class OptionProduct implements ActiveRecordInterface
         $this->id = null;
         $this->product_id = null;
         $this->is_customizable = null;
+        $this->input_type = null;
+        $this->is_required = null;
+        $this->price_type = null;
+        $this->percentage = null;
         $this->alreadyInSave = false;
         $this->clearAllReferences();
         $this->applyDefaultValues();
@@ -2218,6 +3103,16 @@ abstract class OptionProduct implements ActiveRecordInterface
     public function clearAllReferences(bool $deep = false)
     {
         if ($deep) {
+            if ($this->collOptionChoices) {
+                foreach ($this->collOptionChoices as $o) {
+                    $o->clearAllReferences($deep);
+                }
+            }
+            if ($this->collOptionFiles) {
+                foreach ($this->collOptionFiles as $o) {
+                    $o->clearAllReferences($deep);
+                }
+            }
             if ($this->collProductAvailableOptions) {
                 foreach ($this->collProductAvailableOptions as $o) {
                     $o->clearAllReferences($deep);
@@ -2235,6 +3130,8 @@ abstract class OptionProduct implements ActiveRecordInterface
             }
         } // if ($deep)
 
+        $this->collOptionChoices = null;
+        $this->collOptionFiles = null;
         $this->collProductAvailableOptions = null;
         $this->collCategoryAvailableOptions = null;
         $this->collTemplateAvailableOptions = null;

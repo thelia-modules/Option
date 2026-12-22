@@ -23,10 +23,18 @@ use Thelia\Model\Product;
  * @method     ChildOptionProductQuery orderById($order = Criteria::ASC) Order by the id column
  * @method     ChildOptionProductQuery orderByProductId($order = Criteria::ASC) Order by the product_id column
  * @method     ChildOptionProductQuery orderByIsCustomizable($order = Criteria::ASC) Order by the is_customizable column
+ * @method     ChildOptionProductQuery orderByInputType($order = Criteria::ASC) Order by the input_type column
+ * @method     ChildOptionProductQuery orderByIsRequired($order = Criteria::ASC) Order by the is_required column
+ * @method     ChildOptionProductQuery orderByPriceType($order = Criteria::ASC) Order by the price_type column
+ * @method     ChildOptionProductQuery orderByPercentage($order = Criteria::ASC) Order by the percentage column
  *
  * @method     ChildOptionProductQuery groupById() Group by the id column
  * @method     ChildOptionProductQuery groupByProductId() Group by the product_id column
  * @method     ChildOptionProductQuery groupByIsCustomizable() Group by the is_customizable column
+ * @method     ChildOptionProductQuery groupByInputType() Group by the input_type column
+ * @method     ChildOptionProductQuery groupByIsRequired() Group by the is_required column
+ * @method     ChildOptionProductQuery groupByPriceType() Group by the price_type column
+ * @method     ChildOptionProductQuery groupByPercentage() Group by the percentage column
  *
  * @method     ChildOptionProductQuery leftJoin($relation) Adds a LEFT JOIN clause to the query
  * @method     ChildOptionProductQuery rightJoin($relation) Adds a RIGHT JOIN clause to the query
@@ -45,6 +53,26 @@ use Thelia\Model\Product;
  * @method     ChildOptionProductQuery leftJoinWithProduct() Adds a LEFT JOIN clause and with to the query using the Product relation
  * @method     ChildOptionProductQuery rightJoinWithProduct() Adds a RIGHT JOIN clause and with to the query using the Product relation
  * @method     ChildOptionProductQuery innerJoinWithProduct() Adds a INNER JOIN clause and with to the query using the Product relation
+ *
+ * @method     ChildOptionProductQuery leftJoinOptionChoice($relationAlias = null) Adds a LEFT JOIN clause to the query using the OptionChoice relation
+ * @method     ChildOptionProductQuery rightJoinOptionChoice($relationAlias = null) Adds a RIGHT JOIN clause to the query using the OptionChoice relation
+ * @method     ChildOptionProductQuery innerJoinOptionChoice($relationAlias = null) Adds a INNER JOIN clause to the query using the OptionChoice relation
+ *
+ * @method     ChildOptionProductQuery joinWithOptionChoice($joinType = Criteria::INNER_JOIN) Adds a join clause and with to the query using the OptionChoice relation
+ *
+ * @method     ChildOptionProductQuery leftJoinWithOptionChoice() Adds a LEFT JOIN clause and with to the query using the OptionChoice relation
+ * @method     ChildOptionProductQuery rightJoinWithOptionChoice() Adds a RIGHT JOIN clause and with to the query using the OptionChoice relation
+ * @method     ChildOptionProductQuery innerJoinWithOptionChoice() Adds a INNER JOIN clause and with to the query using the OptionChoice relation
+ *
+ * @method     ChildOptionProductQuery leftJoinOptionFile($relationAlias = null) Adds a LEFT JOIN clause to the query using the OptionFile relation
+ * @method     ChildOptionProductQuery rightJoinOptionFile($relationAlias = null) Adds a RIGHT JOIN clause to the query using the OptionFile relation
+ * @method     ChildOptionProductQuery innerJoinOptionFile($relationAlias = null) Adds a INNER JOIN clause to the query using the OptionFile relation
+ *
+ * @method     ChildOptionProductQuery joinWithOptionFile($joinType = Criteria::INNER_JOIN) Adds a join clause and with to the query using the OptionFile relation
+ *
+ * @method     ChildOptionProductQuery leftJoinWithOptionFile() Adds a LEFT JOIN clause and with to the query using the OptionFile relation
+ * @method     ChildOptionProductQuery rightJoinWithOptionFile() Adds a RIGHT JOIN clause and with to the query using the OptionFile relation
+ * @method     ChildOptionProductQuery innerJoinWithOptionFile() Adds a INNER JOIN clause and with to the query using the OptionFile relation
  *
  * @method     ChildOptionProductQuery leftJoinProductAvailableOption($relationAlias = null) Adds a LEFT JOIN clause to the query using the ProductAvailableOption relation
  * @method     ChildOptionProductQuery rightJoinProductAvailableOption($relationAlias = null) Adds a RIGHT JOIN clause to the query using the ProductAvailableOption relation
@@ -76,7 +104,7 @@ use Thelia\Model\Product;
  * @method     ChildOptionProductQuery rightJoinWithTemplateAvailableOption() Adds a RIGHT JOIN clause and with to the query using the TemplateAvailableOption relation
  * @method     ChildOptionProductQuery innerJoinWithTemplateAvailableOption() Adds a INNER JOIN clause and with to the query using the TemplateAvailableOption relation
  *
- * @method     \Thelia\Model\ProductQuery|\Option\Model\ProductAvailableOptionQuery|\Option\Model\CategoryAvailableOptionQuery|\Option\Model\TemplateAvailableOptionQuery endUse() Finalizes a secondary criteria and merges it with its primary Criteria
+ * @method     \Thelia\Model\ProductQuery|\Option\Model\OptionChoiceQuery|\Option\Model\OptionFileQuery|\Option\Model\ProductAvailableOptionQuery|\Option\Model\CategoryAvailableOptionQuery|\Option\Model\TemplateAvailableOptionQuery endUse() Finalizes a secondary criteria and merges it with its primary Criteria
  *
  * @method     ChildOptionProduct|null findOne(?ConnectionInterface $con = null) Return the first ChildOptionProduct matching the query
  * @method     ChildOptionProduct findOneOrCreate(?ConnectionInterface $con = null) Return the first ChildOptionProduct matching the query, or a new ChildOptionProduct object populated from the query conditions when no match is found
@@ -84,6 +112,10 @@ use Thelia\Model\Product;
  * @method     ChildOptionProduct|null findOneById(int $id) Return the first ChildOptionProduct filtered by the id column
  * @method     ChildOptionProduct|null findOneByProductId(int $product_id) Return the first ChildOptionProduct filtered by the product_id column
  * @method     ChildOptionProduct|null findOneByIsCustomizable(boolean $is_customizable) Return the first ChildOptionProduct filtered by the is_customizable column
+ * @method     ChildOptionProduct|null findOneByInputType(string $input_type) Return the first ChildOptionProduct filtered by the input_type column
+ * @method     ChildOptionProduct|null findOneByIsRequired(boolean $is_required) Return the first ChildOptionProduct filtered by the is_required column
+ * @method     ChildOptionProduct|null findOneByPriceType(string $price_type) Return the first ChildOptionProduct filtered by the price_type column
+ * @method     ChildOptionProduct|null findOneByPercentage(string $percentage) Return the first ChildOptionProduct filtered by the percentage column
  *
  * @method     ChildOptionProduct requirePk($key, ?ConnectionInterface $con = null) Return the ChildOptionProduct by primary key and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionProduct requireOne(?ConnectionInterface $con = null) Return the first ChildOptionProduct matching the query and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
@@ -91,6 +123,10 @@ use Thelia\Model\Product;
  * @method     ChildOptionProduct requireOneById(int $id) Return the first ChildOptionProduct filtered by the id column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionProduct requireOneByProductId(int $product_id) Return the first ChildOptionProduct filtered by the product_id column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  * @method     ChildOptionProduct requireOneByIsCustomizable(boolean $is_customizable) Return the first ChildOptionProduct filtered by the is_customizable column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
+ * @method     ChildOptionProduct requireOneByInputType(string $input_type) Return the first ChildOptionProduct filtered by the input_type column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
+ * @method     ChildOptionProduct requireOneByIsRequired(boolean $is_required) Return the first ChildOptionProduct filtered by the is_required column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
+ * @method     ChildOptionProduct requireOneByPriceType(string $price_type) Return the first ChildOptionProduct filtered by the price_type column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
+ * @method     ChildOptionProduct requireOneByPercentage(string $percentage) Return the first ChildOptionProduct filtered by the percentage column and throws \Propel\Runtime\Exception\EntityNotFoundException when not found
  *
  * @method     ChildOptionProduct[]|Collection find(?ConnectionInterface $con = null) Return ChildOptionProduct objects based on current ModelCriteria
  * @psalm-method Collection&\Traversable<ChildOptionProduct> find(?ConnectionInterface $con = null) Return ChildOptionProduct objects based on current ModelCriteria
@@ -101,6 +137,14 @@ use Thelia\Model\Product;
  * @psalm-method Collection&\Traversable<ChildOptionProduct> findByProductId(int|array<int> $product_id) Return ChildOptionProduct objects filtered by the product_id column
  * @method     ChildOptionProduct[]|Collection findByIsCustomizable(boolean|array<boolean> $is_customizable) Return ChildOptionProduct objects filtered by the is_customizable column
  * @psalm-method Collection&\Traversable<ChildOptionProduct> findByIsCustomizable(boolean|array<boolean> $is_customizable) Return ChildOptionProduct objects filtered by the is_customizable column
+ * @method     ChildOptionProduct[]|Collection findByInputType(string|array<string> $input_type) Return ChildOptionProduct objects filtered by the input_type column
+ * @psalm-method Collection&\Traversable<ChildOptionProduct> findByInputType(string|array<string> $input_type) Return ChildOptionProduct objects filtered by the input_type column
+ * @method     ChildOptionProduct[]|Collection findByIsRequired(boolean|array<boolean> $is_required) Return ChildOptionProduct objects filtered by the is_required column
+ * @psalm-method Collection&\Traversable<ChildOptionProduct> findByIsRequired(boolean|array<boolean> $is_required) Return ChildOptionProduct objects filtered by the is_required column
+ * @method     ChildOptionProduct[]|Collection findByPriceType(string|array<string> $price_type) Return ChildOptionProduct objects filtered by the price_type column
+ * @psalm-method Collection&\Traversable<ChildOptionProduct> findByPriceType(string|array<string> $price_type) Return ChildOptionProduct objects filtered by the price_type column
+ * @method     ChildOptionProduct[]|Collection findByPercentage(string|array<string> $percentage) Return ChildOptionProduct objects filtered by the percentage column
+ * @psalm-method Collection&\Traversable<ChildOptionProduct> findByPercentage(string|array<string> $percentage) Return ChildOptionProduct objects filtered by the percentage column
  *
  * @method     ChildOptionProduct[]|\Propel\Runtime\Util\PropelModelPager paginate($page = 1, $maxPerPage = 10, ?ConnectionInterface $con = null) Issue a SELECT query based on the current ModelCriteria and uses a page and a maximum number of results per page to compute an offset and a limit
  * @psalm-method \Propel\Runtime\Util\PropelModelPager&\Traversable<ChildOptionProduct> paginate($page = 1, $maxPerPage = 10, ?ConnectionInterface $con = null) Issue a SELECT query based on the current ModelCriteria and uses a page and a maximum number of results per page to compute an offset and a limit
@@ -200,7 +244,7 @@ abstract class OptionProductQuery extends ModelCriteria
      */
     protected function findPkSimple($key, ConnectionInterface $con)
     {
-        $sql = 'SELECT `id`, `product_id`, `is_customizable` FROM `option_product` WHERE `id` = :p0';
+        $sql = 'SELECT `id`, `product_id`, `is_customizable`, `input_type`, `is_required`, `price_type`, `percentage` FROM `option_product` WHERE `id` = :p0';
         try {
             $stmt = $con->prepare($sql);
             $stmt->bindValue(':p0', $key, PDO::PARAM_INT);
@@ -412,6 +456,134 @@ abstract class OptionProductQuery extends ModelCriteria
     }
 
     /**
+     * Filter the query on the input_type column
+     *
+     * Example usage:
+     * <code>
+     * $query->filterByInputType('fooValue');   // WHERE input_type = 'fooValue'
+     * $query->filterByInputType('%fooValue%', Criteria::LIKE); // WHERE input_type LIKE '%fooValue%'
+     * $query->filterByInputType(['foo', 'bar']); // WHERE input_type IN ('foo', 'bar')
+     * </code>
+     *
+     * @param string|string[] $inputType The value to use as filter.
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByInputType($inputType = null, ?string $comparison = null)
+    {
+        if (null === $comparison) {
+            if (is_array($inputType)) {
+                $comparison = Criteria::IN;
+            }
+        }
+
+        $this->addUsingAlias(OptionProductTableMap::COL_INPUT_TYPE, $inputType, $comparison);
+
+        return $this;
+    }
+
+    /**
+     * Filter the query on the is_required column
+     *
+     * Example usage:
+     * <code>
+     * $query->filterByIsRequired(true); // WHERE is_required = true
+     * $query->filterByIsRequired('yes'); // WHERE is_required = true
+     * </code>
+     *
+     * @param bool|string $isRequired The value to use as filter.
+     *              Non-boolean arguments are converted using the following rules:
+     *                * 1, '1', 'true',  'on',  and 'yes' are converted to boolean true
+     *                * 0, '0', 'false', 'off', and 'no'  are converted to boolean false
+     *              Check on string values is case insensitive (so 'FaLsE' is seen as 'false').
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByIsRequired($isRequired = null, ?string $comparison = null)
+    {
+        if (is_string($isRequired)) {
+            $isRequired = in_array(strtolower($isRequired), array('false', 'off', '-', 'no', 'n', '0', ''), true) ? false : true;
+        }
+
+        $this->addUsingAlias(OptionProductTableMap::COL_IS_REQUIRED, $isRequired, $comparison);
+
+        return $this;
+    }
+
+    /**
+     * Filter the query on the price_type column
+     *
+     * Example usage:
+     * <code>
+     * $query->filterByPriceType('fooValue');   // WHERE price_type = 'fooValue'
+     * $query->filterByPriceType('%fooValue%', Criteria::LIKE); // WHERE price_type LIKE '%fooValue%'
+     * $query->filterByPriceType(['foo', 'bar']); // WHERE price_type IN ('foo', 'bar')
+     * </code>
+     *
+     * @param string|string[] $priceType The value to use as filter.
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByPriceType($priceType = null, ?string $comparison = null)
+    {
+        if (null === $comparison) {
+            if (is_array($priceType)) {
+                $comparison = Criteria::IN;
+            }
+        }
+
+        $this->addUsingAlias(OptionProductTableMap::COL_PRICE_TYPE, $priceType, $comparison);
+
+        return $this;
+    }
+
+    /**
+     * Filter the query on the percentage column
+     *
+     * Example usage:
+     * <code>
+     * $query->filterByPercentage(1234); // WHERE percentage = 1234
+     * $query->filterByPercentage(array(12, 34)); // WHERE percentage IN (12, 34)
+     * $query->filterByPercentage(array('min' => 12)); // WHERE percentage > 12
+     * </code>
+     *
+     * @param mixed $percentage The value to use as filter.
+     *              Use scalar values for equality.
+     *              Use array values for in_array() equivalent.
+     *              Use associative array('min' => $minValue, 'max' => $maxValue) for intervals.
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByPercentage($percentage = null, ?string $comparison = null)
+    {
+        if (is_array($percentage)) {
+            $useMinMax = false;
+            if (isset($percentage['min'])) {
+                $this->addUsingAlias(OptionProductTableMap::COL_PERCENTAGE, $percentage['min'], Criteria::GREATER_EQUAL);
+                $useMinMax = true;
+            }
+            if (isset($percentage['max'])) {
+                $this->addUsingAlias(OptionProductTableMap::COL_PERCENTAGE, $percentage['max'], Criteria::LESS_EQUAL);
+                $useMinMax = true;
+            }
+            if ($useMinMax) {
+                return $this;
+            }
+            if (null === $comparison) {
+                $comparison = Criteria::IN;
+            }
+        }
+
+        $this->addUsingAlias(OptionProductTableMap::COL_PERCENTAGE, $percentage, $comparison);
+
+        return $this;
+    }
+
+    /**
      * Filter the query by a related \Thelia\Model\Product object
      *
      * @param \Thelia\Model\Product|ObjectCollection $product The related object(s) to use as filter
@@ -583,6 +755,352 @@ abstract class OptionProductQuery extends ModelCriteria
     {
         /** @var $q \Thelia\Model\ProductQuery */
         $q = $this->useInQuery('Product', $modelAlias, $queryClass, 'NOT IN');
+        return $q;
+    }
+
+    /**
+     * Filter the query by a related \Option\Model\OptionChoice object
+     *
+     * @param \Option\Model\OptionChoice|ObjectCollection $optionChoice the related object to use as filter
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByOptionChoice($optionChoice, ?string $comparison = null)
+    {
+        if ($optionChoice instanceof \Option\Model\OptionChoice) {
+            $this
+                ->addUsingAlias(OptionProductTableMap::COL_ID, $optionChoice->getOptionId(), $comparison);
+
+            return $this;
+        } elseif ($optionChoice instanceof ObjectCollection) {
+            $this
+                ->useOptionChoiceQuery()
+                ->filterByPrimaryKeys($optionChoice->getPrimaryKeys())
+                ->endUse();
+
+            return $this;
+        } else {
+            throw new PropelException('filterByOptionChoice() only accepts arguments of type \Option\Model\OptionChoice or Collection');
+        }
+    }
+
+    /**
+     * Adds a JOIN clause to the query using the OptionChoice relation
+     *
+     * @param string|null $relationAlias Optional alias for the relation
+     * @param string|null $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function joinOptionChoice(?string $relationAlias = null, ?string $joinType = Criteria::INNER_JOIN)
+    {
+        $tableMap = $this->getTableMap();
+        $relationMap = $tableMap->getRelation('OptionChoice');
+
+        // create a ModelJoin object for this join
+        $join = new ModelJoin();
+        $join->setJoinType($joinType);
+        $join->setRelationMap($relationMap, $this->useAliasInSQL ? $this->getModelAlias() : null, $relationAlias);
+        if ($previousJoin = $this->getPreviousJoin()) {
+            $join->setPreviousJoin($previousJoin);
+        }
+
+        // add the ModelJoin to the current object
+        if ($relationAlias) {
+            $this->addAlias($relationAlias, $relationMap->getRightTable()->getName());
+            $this->addJoinObject($join, $relationAlias);
+        } else {
+            $this->addJoinObject($join, 'OptionChoice');
+        }
+
+        return $this;
+    }
+
+    /**
+     * Use the OptionChoice relation OptionChoice object
+     *
+     * @see useQuery()
+     *
+     * @param string $relationAlias optional alias for the relation,
+     *                                   to be used as main alias in the secondary query
+     * @param string $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return \Option\Model\OptionChoiceQuery A secondary query class using the current class as primary query
+     */
+    public function useOptionChoiceQuery(?string $relationAlias = null, string $joinType = Criteria::INNER_JOIN)
+    {
+        return $this
+            ->joinOptionChoice($relationAlias, $joinType)
+            ->useQuery($relationAlias ? $relationAlias : 'OptionChoice', '\Option\Model\OptionChoiceQuery');
+    }
+
+    /**
+     * Use the OptionChoice relation OptionChoice object
+     *
+     * @param callable(\Option\Model\OptionChoiceQuery):\Option\Model\OptionChoiceQuery $callable A function working on the related query
+     *
+     * @param string|null $relationAlias optional alias for the relation
+     *
+     * @param string|null $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return $this
+     */
+    public function withOptionChoiceQuery(
+        callable $callable,
+        ?string $relationAlias = null,
+        ?string $joinType = Criteria::INNER_JOIN
+    ) {
+        $relatedQuery = $this->useOptionChoiceQuery(
+            $relationAlias,
+            $joinType
+        );
+        $callable($relatedQuery);
+        $relatedQuery->endUse();
+
+        return $this;
+    }
+
+    /**
+     * Use the relation to OptionChoice table for an EXISTS query.
+     *
+     * @see \Propel\Runtime\ActiveQuery\ModelCriteria::useExistsQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the exists query, like ExtendedBookQuery::class
+     * @param string $typeOfExists Either ExistsQueryCriterion::TYPE_EXISTS or ExistsQueryCriterion::TYPE_NOT_EXISTS
+     *
+     * @return \Option\Model\OptionChoiceQuery The inner query object of the EXISTS statement
+     */
+    public function useOptionChoiceExistsQuery(?string $modelAlias = null, ?string $queryClass = null, string $typeOfExists = 'EXISTS')
+    {
+        /** @var $q \Option\Model\OptionChoiceQuery */
+        $q = $this->useExistsQuery('OptionChoice', $modelAlias, $queryClass, $typeOfExists);
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionChoice table for a NOT EXISTS query.
+     *
+     * @see useOptionChoiceExistsQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the exists query, like ExtendedBookQuery::class
+     *
+     * @return \Option\Model\OptionChoiceQuery The inner query object of the NOT EXISTS statement
+     */
+    public function useOptionChoiceNotExistsQuery(?string $modelAlias = null, ?string $queryClass = null)
+    {
+        /** @var $q \Option\Model\OptionChoiceQuery */
+        $q = $this->useExistsQuery('OptionChoice', $modelAlias, $queryClass, 'NOT EXISTS');
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionChoice table for an IN query.
+     *
+     * @see \Propel\Runtime\ActiveQuery\ModelCriteria::useInQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the IN query, like ExtendedBookQuery::class
+     * @param string $typeOfIn Criteria::IN or Criteria::NOT_IN
+     *
+     * @return \Option\Model\OptionChoiceQuery The inner query object of the IN statement
+     */
+    public function useInOptionChoiceQuery(?string $modelAlias = null, ?string $queryClass = null, string $typeOfIn = 'IN')
+    {
+        /** @var $q \Option\Model\OptionChoiceQuery */
+        $q = $this->useInQuery('OptionChoice', $modelAlias, $queryClass, $typeOfIn);
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionChoice table for a NOT IN query.
+     *
+     * @see useOptionChoiceInQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the NOT IN query, like ExtendedBookQuery::class
+     *
+     * @return \Option\Model\OptionChoiceQuery The inner query object of the NOT IN statement
+     */
+    public function useNotInOptionChoiceQuery(?string $modelAlias = null, ?string $queryClass = null)
+    {
+        /** @var $q \Option\Model\OptionChoiceQuery */
+        $q = $this->useInQuery('OptionChoice', $modelAlias, $queryClass, 'NOT IN');
+        return $q;
+    }
+
+    /**
+     * Filter the query by a related \Option\Model\OptionFile object
+     *
+     * @param \Option\Model\OptionFile|ObjectCollection $optionFile the related object to use as filter
+     * @param string|null $comparison Operator to use for the column comparison, defaults to Criteria::EQUAL
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function filterByOptionFile($optionFile, ?string $comparison = null)
+    {
+        if ($optionFile instanceof \Option\Model\OptionFile) {
+            $this
+                ->addUsingAlias(OptionProductTableMap::COL_ID, $optionFile->getOptionId(), $comparison);
+
+            return $this;
+        } elseif ($optionFile instanceof ObjectCollection) {
+            $this
+                ->useOptionFileQuery()
+                ->filterByPrimaryKeys($optionFile->getPrimaryKeys())
+                ->endUse();
+
+            return $this;
+        } else {
+            throw new PropelException('filterByOptionFile() only accepts arguments of type \Option\Model\OptionFile or Collection');
+        }
+    }
+
+    /**
+     * Adds a JOIN clause to the query using the OptionFile relation
+     *
+     * @param string|null $relationAlias Optional alias for the relation
+     * @param string|null $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return $this The current query, for fluid interface
+     */
+    public function joinOptionFile(?string $relationAlias = null, ?string $joinType = Criteria::LEFT_JOIN)
+    {
+        $tableMap = $this->getTableMap();
+        $relationMap = $tableMap->getRelation('OptionFile');
+
+        // create a ModelJoin object for this join
+        $join = new ModelJoin();
+        $join->setJoinType($joinType);
+        $join->setRelationMap($relationMap, $this->useAliasInSQL ? $this->getModelAlias() : null, $relationAlias);
+        if ($previousJoin = $this->getPreviousJoin()) {
+            $join->setPreviousJoin($previousJoin);
+        }
+
+        // add the ModelJoin to the current object
+        if ($relationAlias) {
+            $this->addAlias($relationAlias, $relationMap->getRightTable()->getName());
+            $this->addJoinObject($join, $relationAlias);
+        } else {
+            $this->addJoinObject($join, 'OptionFile');
+        }
+
+        return $this;
+    }
+
+    /**
+     * Use the OptionFile relation OptionFile object
+     *
+     * @see useQuery()
+     *
+     * @param string $relationAlias optional alias for the relation,
+     *                                   to be used as main alias in the secondary query
+     * @param string $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return \Option\Model\OptionFileQuery A secondary query class using the current class as primary query
+     */
+    public function useOptionFileQuery(?string $relationAlias = null, string $joinType = Criteria::LEFT_JOIN)
+    {
+        return $this
+            ->joinOptionFile($relationAlias, $joinType)
+            ->useQuery($relationAlias ? $relationAlias : 'OptionFile', '\Option\Model\OptionFileQuery');
+    }
+
+    /**
+     * Use the OptionFile relation OptionFile object
+     *
+     * @param callable(\Option\Model\OptionFileQuery):\Option\Model\OptionFileQuery $callable A function working on the related query
+     *
+     * @param string|null $relationAlias optional alias for the relation
+     *
+     * @param string|null $joinType Accepted values are null, 'left join', 'right join', 'inner join'
+     *
+     * @return $this
+     */
+    public function withOptionFileQuery(
+        callable $callable,
+        ?string $relationAlias = null,
+        ?string $joinType = Criteria::LEFT_JOIN
+    ) {
+        $relatedQuery = $this->useOptionFileQuery(
+            $relationAlias,
+            $joinType
+        );
+        $callable($relatedQuery);
+        $relatedQuery->endUse();
+
+        return $this;
+    }
+
+    /**
+     * Use the relation to OptionFile table for an EXISTS query.
+     *
+     * @see \Propel\Runtime\ActiveQuery\ModelCriteria::useExistsQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the exists query, like ExtendedBookQuery::class
+     * @param string $typeOfExists Either ExistsQueryCriterion::TYPE_EXISTS or ExistsQueryCriterion::TYPE_NOT_EXISTS
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the EXISTS statement
+     */
+    public function useOptionFileExistsQuery(?string $modelAlias = null, ?string $queryClass = null, string $typeOfExists = 'EXISTS')
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useExistsQuery('OptionFile', $modelAlias, $queryClass, $typeOfExists);
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionFile table for a NOT EXISTS query.
+     *
+     * @see useOptionFileExistsQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the exists query, like ExtendedBookQuery::class
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the NOT EXISTS statement
+     */
+    public function useOptionFileNotExistsQuery(?string $modelAlias = null, ?string $queryClass = null)
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useExistsQuery('OptionFile', $modelAlias, $queryClass, 'NOT EXISTS');
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionFile table for an IN query.
+     *
+     * @see \Propel\Runtime\ActiveQuery\ModelCriteria::useInQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the IN query, like ExtendedBookQuery::class
+     * @param string $typeOfIn Criteria::IN or Criteria::NOT_IN
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the IN statement
+     */
+    public function useInOptionFileQuery(?string $modelAlias = null, ?string $queryClass = null, string $typeOfIn = 'IN')
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useInQuery('OptionFile', $modelAlias, $queryClass, $typeOfIn);
+        return $q;
+    }
+
+    /**
+     * Use the relation to OptionFile table for a NOT IN query.
+     *
+     * @see useOptionFileInQuery()
+     *
+     * @param string|null $modelAlias sets an alias for the nested query
+     * @param string|null $queryClass Allows to use a custom query class for the NOT IN query, like ExtendedBookQuery::class
+     *
+     * @return \Option\Model\OptionFileQuery The inner query object of the NOT IN statement
+     */
+    public function useNotInOptionFileQuery(?string $modelAlias = null, ?string $queryClass = null)
+    {
+        /** @var $q \Option\Model\OptionFileQuery */
+        $q = $this->useInQuery('OptionFile', $modelAlias, $queryClass, 'NOT IN');
         return $q;
     }
 

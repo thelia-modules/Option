@@ -5,6 +5,8 @@ namespace Option\Model\Base;
 use \Exception;
 use \PDO;
 use Option\Model\OptionCartItemOrderProductQuery as ChildOptionCartItemOrderProductQuery;
+use Option\Model\OptionFile as ChildOptionFile;
+use Option\Model\OptionFileQuery as ChildOptionFileQuery;
 use Option\Model\ProductAvailableOption as ChildProductAvailableOption;
 use Option\Model\ProductAvailableOptionQuery as ChildProductAvailableOptionQuery;
 use Option\Model\Event\OptionCartItemOrderProductEvent;
@@ -111,6 +113,13 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
     protected ?string $customization_data = null;
 
     /**
+     * The value for the option_file_id field.
+     *
+     * @var        int|null
+     */
+    protected ?int $option_file_id = null;
+
+    /**
      * The value for the price field.
      *
      * Note: this column has a database default value of: '0.000000'
@@ -152,6 +161,11 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
      * @var        OrderProduct
      */
     protected $aOrderProductRelatedByOptionOrderProductId;
+
+    /**
+     * @var        ChildOptionFile
+     */
+    protected $aOptionFile;
 
     /**
      * Flag to prevent endless save loop, if this object is referenced
@@ -461,6 +475,16 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
     }
 
     /**
+     * Get the [option_file_id] column value.
+     *
+     * @return int|null
+     */
+    public function getOptionFileId(): ?int
+    {
+        return $this->option_file_id;
+    }
+
+    /**
      * Get the [price] column value.
      *
      * @return string|null
@@ -627,6 +651,30 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
     }
 
     /**
+     * Set the value of [option_file_id] column.
+     *
+     * @param int|null $v New value
+     * @return $this The current object (for fluent API support)
+     */
+    public function setOptionFileId(?int $v = null): static
+    {
+        if ($v !== null) {
+            $v = (int) $v;
+        }
+
+        if ($this->option_file_id !== $v) {
+            $this->option_file_id = $v;
+            $this->modifiedColumns[OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID] = true;
+        }
+
+        if ($this->aOptionFile !== null && $this->aOptionFile->getId() !== $v) {
+            $this->aOptionFile = null;
+        }
+
+        return $this;
+    }
+
+    /**
      * Set the value of [price] column.
      *
      * @param string|null $v New value
@@ -748,13 +796,16 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
             $col = $row[TableMap::TYPE_NUM == $indexType ? 5 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('CustomizationData', TableMap::TYPE_PHPNAME, $indexType)];
             $this->customization_data = (null !== $col) ? (string) $col : null;
 
-            $col = $row[TableMap::TYPE_NUM == $indexType ? 6 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('Price', TableMap::TYPE_PHPNAME, $indexType)];
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 6 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('OptionFileId', TableMap::TYPE_PHPNAME, $indexType)];
+            $this->option_file_id = (null !== $col) ? (int) $col : null;
+
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 7 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('Price', TableMap::TYPE_PHPNAME, $indexType)];
             $this->price = (null !== $col) ? (string) $col : null;
 
-            $col = $row[TableMap::TYPE_NUM == $indexType ? 7 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('TaxedPrice', TableMap::TYPE_PHPNAME, $indexType)];
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 8 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('TaxedPrice', TableMap::TYPE_PHPNAME, $indexType)];
             $this->taxed_price = (null !== $col) ? (string) $col : null;
 
-            $col = $row[TableMap::TYPE_NUM == $indexType ? 8 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('Quantity', TableMap::TYPE_PHPNAME, $indexType)];
+            $col = $row[TableMap::TYPE_NUM == $indexType ? 9 + $startcol : OptionCartItemOrderProductTableMap::translateFieldName('Quantity', TableMap::TYPE_PHPNAME, $indexType)];
             $this->quantity = (null !== $col) ? (string) $col : null;
 
             $this->resetModified();
@@ -764,7 +815,7 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
                 $this->ensureConsistency();
             }
 
-            return $startcol + 9; // 9 = OptionCartItemOrderProductTableMap::NUM_HYDRATE_COLUMNS.
+            return $startcol + 10; // 10 = OptionCartItemOrderProductTableMap::NUM_HYDRATE_COLUMNS.
 
         } catch (Exception $e) {
             throw new PropelException(sprintf('Error populating %s object', '\\Option\\Model\\OptionCartItemOrderProduct'), 0, $e);
@@ -798,6 +849,9 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
         }
         if ($this->aOrderProductRelatedByOptionOrderProductId !== null && $this->option_order_product_id !== $this->aOrderProductRelatedByOptionOrderProductId->getId()) {
             $this->aOrderProductRelatedByOptionOrderProductId = null;
+        }
+        if ($this->aOptionFile !== null && $this->option_file_id !== $this->aOptionFile->getId()) {
+            $this->aOptionFile = null;
         }
     }
 
@@ -842,6 +896,7 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
             $this->aProductAvailableOption = null;
             $this->aOrderProductRelatedByOrderProductId = null;
             $this->aOrderProductRelatedByOptionOrderProductId = null;
+            $this->aOptionFile = null;
         } // if (deep)
     }
 
@@ -978,6 +1033,13 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
                 $this->setOrderProductRelatedByOptionOrderProductId($this->aOrderProductRelatedByOptionOrderProductId);
             }
 
+            if ($this->aOptionFile !== null) {
+                if ($this->aOptionFile->isModified() || $this->aOptionFile->isNew()) {
+                    $affectedRows += $this->aOptionFile->save($con);
+                }
+                $this->setOptionFile($this->aOptionFile);
+            }
+
             if ($this->isNew() || $this->isModified()) {
                 // persist changes
                 if ($this->isNew()) {
@@ -1033,6 +1095,9 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
         if ($this->isColumnModified(OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA)) {
             $modifiedColumns[':p' . $index++]  = '`customization_data`';
         }
+        if ($this->isColumnModified(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID)) {
+            $modifiedColumns[':p' . $index++]  = '`option_file_id`';
+        }
         if ($this->isColumnModified(OptionCartItemOrderProductTableMap::COL_PRICE)) {
             $modifiedColumns[':p' . $index++]  = '`price`';
         }
@@ -1075,6 +1140,10 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
                         break;
                     case '`customization_data`':
                         $stmt->bindValue($identifier, $this->customization_data, PDO::PARAM_STR);
+
+                        break;
+                    case '`option_file_id`':
+                        $stmt->bindValue($identifier, $this->option_file_id, PDO::PARAM_INT);
 
                         break;
                     case '`price`':
@@ -1170,12 +1239,15 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
                 return $this->getCustomizationData();
 
             case 6:
-                return $this->getPrice();
+                return $this->getOptionFileId();
 
             case 7:
-                return $this->getTaxedPrice();
+                return $this->getPrice();
 
             case 8:
+                return $this->getTaxedPrice();
+
+            case 9:
                 return $this->getQuantity();
 
             default:
@@ -1212,9 +1284,10 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
             $keys[3] => $this->getOrderProductId(),
             $keys[4] => $this->getOptionOrderProductId(),
             $keys[5] => $this->getCustomizationData(),
-            $keys[6] => $this->getPrice(),
-            $keys[7] => $this->getTaxedPrice(),
-            $keys[8] => $this->getQuantity(),
+            $keys[6] => $this->getOptionFileId(),
+            $keys[7] => $this->getPrice(),
+            $keys[8] => $this->getTaxedPrice(),
+            $keys[9] => $this->getQuantity(),
         ];
         $virtualColumns = $this->virtualColumns;
         foreach ($virtualColumns as $key => $virtualColumn) {
@@ -1282,6 +1355,21 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
 
                 $result[$key] = $this->aOrderProductRelatedByOptionOrderProductId->toArray($keyType, $includeLazyLoadColumns,  $alreadyDumpedObjects, true);
             }
+            if (null !== $this->aOptionFile) {
+
+                switch ($keyType) {
+                    case TableMap::TYPE_CAMELNAME:
+                        $key = 'optionFile';
+                        break;
+                    case TableMap::TYPE_FIELDNAME:
+                        $key = 'option_file';
+                        break;
+                    default:
+                        $key = 'OptionFile';
+                }
+
+                $result[$key] = $this->aOptionFile->toArray($keyType, $includeLazyLoadColumns,  $alreadyDumpedObjects, true);
+            }
         }
 
         return $result;
@@ -1337,12 +1425,15 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
                 $this->setCustomizationData($value);
                 break;
             case 6:
-                $this->setPrice($value);
+                $this->setOptionFileId($value);
                 break;
             case 7:
-                $this->setTaxedPrice($value);
+                $this->setPrice($value);
                 break;
             case 8:
+                $this->setTaxedPrice($value);
+                break;
+            case 9:
                 $this->setQuantity($value);
                 break;
         } // switch()
@@ -1390,13 +1481,16 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
             $this->setCustomizationData($arr[$keys[5]]);
         }
         if (array_key_exists($keys[6], $arr)) {
-            $this->setPrice($arr[$keys[6]]);
+            $this->setOptionFileId($arr[$keys[6]]);
         }
         if (array_key_exists($keys[7], $arr)) {
-            $this->setTaxedPrice($arr[$keys[7]]);
+            $this->setPrice($arr[$keys[7]]);
         }
         if (array_key_exists($keys[8], $arr)) {
-            $this->setQuantity($arr[$keys[8]]);
+            $this->setTaxedPrice($arr[$keys[8]]);
+        }
+        if (array_key_exists($keys[9], $arr)) {
+            $this->setQuantity($arr[$keys[9]]);
         }
 
         return $this;
@@ -1459,6 +1553,9 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
         if ($this->isColumnModified(OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA)) {
             $criteria->add(OptionCartItemOrderProductTableMap::COL_CUSTOMIZATION_DATA, $this->customization_data);
         }
+        if ($this->isColumnModified(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID)) {
+            $criteria->add(OptionCartItemOrderProductTableMap::COL_OPTION_FILE_ID, $this->option_file_id);
+        }
         if ($this->isColumnModified(OptionCartItemOrderProductTableMap::COL_PRICE)) {
             $criteria->add(OptionCartItemOrderProductTableMap::COL_PRICE, $this->price);
         }
@@ -1509,7 +1606,7 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
             return crc32(json_encode($primaryKeyFKs, JSON_UNESCAPED_UNICODE));
         }
 
-        return spl_object_hash($this);
+        return sprintf('%016x%016x', spl_object_id($this), 0);
     }
 
     /**
@@ -1561,6 +1658,7 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
         $copyObj->setOrderProductId($this->getOrderProductId());
         $copyObj->setOptionOrderProductId($this->getOptionOrderProductId());
         $copyObj->setCustomizationData($this->getCustomizationData());
+        $copyObj->setOptionFileId($this->getOptionFileId());
         $copyObj->setPrice($this->getPrice());
         $copyObj->setTaxedPrice($this->getTaxedPrice());
         $copyObj->setQuantity($this->getQuantity());
@@ -1797,6 +1895,57 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
     }
 
     /**
+     * Declares an association between this object and a ChildOptionFile object.
+     *
+     * @param ChildOptionFile|null $v
+     * @return $this The current object (for fluent API support)
+     * @throws \Propel\Runtime\Exception\PropelException
+     */
+    public function setOptionFile(?ChildOptionFile $v = null)
+    {
+        if ($v === null) {
+            $this->setOptionFileId(NULL);
+        } else {
+            $this->setOptionFileId($v->getId());
+        }
+
+        $this->aOptionFile = $v;
+
+        // Add binding for other direction of this n:n relationship.
+        // If this object has already been added to the ChildOptionFile object, it will not be re-added.
+        if ($v !== null) {
+            $v->addOptionCartItemOrderProduct($this);
+        }
+
+
+        return $this;
+    }
+
+
+    /**
+     * Get the associated ChildOptionFile object
+     *
+     * @param ConnectionInterface $con Optional Connection object.
+     * @return ChildOptionFile|null The associated ChildOptionFile object.
+     * @throws \Propel\Runtime\Exception\PropelException
+     */
+    public function getOptionFile(?ConnectionInterface $con = null)
+    {
+        if ($this->aOptionFile === null && ($this->option_file_id != 0)) {
+            $this->aOptionFile = ChildOptionFileQuery::create()->findPk($this->option_file_id, $con);
+            /* The following can be used additionally to
+                guarantee the related object contains a reference
+                to this object.  This level of coupling may, however, be
+                undesirable since it could result in an only partially populated collection
+                in the referenced object.
+                $this->aOptionFile->addOptionCartItemOrderProducts($this);
+             */
+        }
+
+        return $this->aOptionFile;
+    }
+
+    /**
      * Clears the current object, sets all attributes to their default values and removes
      * outgoing references as well as back-references (from other objects to this one. Results probably in a database
      * change of those foreign objects when you call `save` there).
@@ -1817,12 +1966,16 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
         if (null !== $this->aOrderProductRelatedByOptionOrderProductId) {
             $this->aOrderProductRelatedByOptionOrderProductId->removeOptionCartItemOrderProductRelatedByOptionOrderProductId($this);
         }
+        if (null !== $this->aOptionFile) {
+            $this->aOptionFile->removeOptionCartItemOrderProduct($this);
+        }
         $this->id = null;
         $this->product_available_option_id = null;
         $this->cart_item_option_id = null;
         $this->order_product_id = null;
         $this->option_order_product_id = null;
         $this->customization_data = null;
+        $this->option_file_id = null;
         $this->price = null;
         $this->taxed_price = null;
         $this->quantity = null;
@@ -1854,6 +2007,7 @@ abstract class OptionCartItemOrderProduct implements ActiveRecordInterface
         $this->aProductAvailableOption = null;
         $this->aOrderProductRelatedByOrderProductId = null;
         $this->aOrderProductRelatedByOptionOrderProductId = null;
+        $this->aOptionFile = null;
         return $this;
     }
 

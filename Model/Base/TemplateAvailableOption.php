@@ -1053,7 +1053,7 @@ abstract class TemplateAvailableOption implements ActiveRecordInterface
             return crc32(json_encode($primaryKeyFKs, JSON_UNESCAPED_UNICODE));
         }
 
-        return spl_object_hash($this);
+        return sprintf('%016x%016x', spl_object_id($this), 0);
     }
 
     /**
