@@ -16,6 +16,7 @@ namespace Option\Tests\Integration;
 use Option\Enum\OptionInputType;
 use Option\Tests\Support\OptionFixtures;
 use Option\Tests\Support\OrderFixtures;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Request;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\Security\SecurityContext;
@@ -78,12 +79,15 @@ final class QuoteOfACartWithOptionsTest extends ActionIntegrationTestCase
         self::assertSame(1, CartItemQuery::create()->filterByCartId($this->cart->getId())->count(), 'the cart is left as it is');
     }
 
-    public function testTheRequestOfAnApiClientIsRefusedForTheCartItNames(): void
+    #[TestWith(['application/json'])]
+    #[TestWith(['application/ld+json'])]
+    #[TestWith(['text/plain'])]
+    public function testTheRequestOfAnApiClientIsRefusedForTheCartItNames(string $contentType): void
     {
         $lineId = $this->addAnEngravedRing();
         $this->session()->remove(Session::SESSION_CART_ID_NAME);
         $requests = $this->getService('request_stack');
-        $requests->push(Request::create('/api/front/account/quotes', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['cartId' => $this->cart->getId()])));
+        $requests->push(Request::create('/api/front/account/quotes', 'POST', server: ['CONTENT_TYPE' => $contentType], content: json_encode(['cartId' => $this->cart->getId()])));
 
         try {
             $this->requestAQuote();

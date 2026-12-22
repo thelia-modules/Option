@@ -102,12 +102,10 @@ final readonly class QuoteRequestGuardListener implements EventSubscriberInterfa
      */
     private function cartOf(Request $request): ?Cart
     {
-        if ('json' === $request->getContentTypeFormat()) {
-            $body = json_decode($request->getContent(), true);
-            $cartId = \is_array($body) ? $body['cartId'] ?? null : null;
-        } else {
-            $cartId = $request->hasSession() ? $request->getSession()->get(Session::SESSION_CART_ID_NAME) : null;
-        }
+        // Whatever its content type says: the core reads the body as JSON without looking at it.
+        $body = json_decode($request->getContent(), true);
+        $cartId = \is_array($body) ? $body['cartId'] ?? null : null;
+        $cartId ??= $request->hasSession() ? $request->getSession()->get(Session::SESSION_CART_ID_NAME) : null;
 
         return is_numeric($cartId) ? CartQuery::create()->findPk((int) $cartId) : null;
     }
