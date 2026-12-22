@@ -40,7 +40,8 @@ class OptionFileSettingsForm extends BaseForm
     {
         $this->formBuilder
             ->add('extensions', TextType::class, ['constraints' => [new NotBlank(), new Callback($this->checkExtensions(...))]])
-            ->add('max_size', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100)]]);
+            ->add('max_size', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100)]])
+            ->add('max_unused_volume', IntegerType::class, ['constraints' => [new NotBlank(), new Range(min: 1, max: 100000)]]);
     }
 
     /**

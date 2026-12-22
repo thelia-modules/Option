@@ -29,7 +29,16 @@ final readonly class OptionFilePurger
     /** Long enough for a visitor who sends a file and comes back to the page the next day. */
     public const DEFAULT_HOURS = 48;
 
+    /** For a file never put in a cart: the page it was sent from is long closed. */
+    public const DEFAULT_UNUSED_HOURS = 2;
+
     private const BATCH_SIZE = 200;
+
+    // An option line stays on an order whose product was taken off.
+    private const IS_HELD = 'EXISTS (SELECT 1 FROM option_cart_item_order_product held WHERE held.option_file_id = option_file.id'
+        .' AND (held.cart_item_option_id IS NOT NULL OR held.order_product_id IS NOT NULL OR held.option_order_product_id IS NOT NULL))';
+
+    private const WAS_USED = 'EXISTS (SELECT 1 FROM option_cart_item_order_product used WHERE used.option_file_id = option_file.id)';
 
     public function __construct(
         private OptionFileStorage $storage,
@@ -37,18 +46,49 @@ final readonly class OptionFilePurger
     }
 
     /**
+     * @param int $hours       age of a file that was in a cart or an order
+     * @param int $unusedHours age of a file that never was
+     *
      * @return int how many files were removed, or would be
      *
      * @throws PropelException
      */
-    public function purge(int $hours = self::DEFAULT_HOURS, bool $dryRun = false): int
+    public function purge(int $hours = self::DEFAULT_HOURS, bool $dryRun = false, int $unusedHours = self::DEFAULT_UNUSED_HOURS): int
+    {
+        return $this->purgeWhere(self::WAS_USED, $hours, $dryRun)
+            + $this->purgeWhere('NOT '.self::WAS_USED, min($hours, $unusedHours), $dryRun);
+    }
+
+    /**
+     * @return int in bytes
+     *
+     * @throws PropelException
+     */
+    public function unheldVolume(): int
+    {
+        return (int) self::unheld()
+            ->withColumn('SUM(option_file.size)', 'volume')
+            ->select(['volume'])
+            ->findOne();
+    }
+
+    private static function unheld(): OptionFileQuery
+    {
+        return OptionFileQuery::create()->add('held', 'NOT '.self::IS_HELD, Criteria::CUSTOM);
+    }
+
+    /**
+     * @throws PropelException
+     */
+    private function purgeWhere(string $condition, int $hours, bool $dryRun): int
     {
         $before = new \DateTimeImmutable(\sprintf('-%d hours', max(1, $hours)));
         $purged = 0;
         $lastId = 0;
 
         do {
-            $files = OptionFileQuery::create()
+            $files = self::unheld()
+                ->add('used', $condition, Criteria::CUSTOM)
                 ->filterById($lastId, Criteria::GREATER_THAN)
                 ->filterByCreatedAt($before, Criteria::LESS_THAN)
                 ->orderById(Criteria::ASC)
@@ -57,11 +97,6 @@ final readonly class OptionFilePurger
 
             foreach ($files as $file) {
                 $lastId = (int) $file->getId();
-
-                if ($this->isHeld($file)) {
-                    continue;
-                }
-
                 ++$purged;
 
                 if (!$dryRun) {
@@ -71,19 +106,6 @@ final readonly class OptionFilePurger
         } while (self::BATCH_SIZE === \count($files));
 
         return $purged;
-    }
-
-    private function isHeld(OptionFile $file): bool
-    {
-        return OptionCartItemOrderProductQuery::create()
-            ->filterByOptionFileId($file->getId())
-            ->filterByCartItemOptionId(null, Criteria::ISNOTNULL)
-            ->_or()
-            ->filterByOrderProductId(null, Criteria::ISNOTNULL)
-            // The product was taken off the order, the line of its option was not.
-            ->_or()
-            ->filterByOptionOrderProductId(null, Criteria::ISNOTNULL)
-            ->exists();
     }
 
     private function remove(OptionFile $file): void

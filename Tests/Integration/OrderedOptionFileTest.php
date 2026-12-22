@@ -54,6 +54,8 @@ final class OrderedOptionFileTest extends WebIntegrationTestCase
         parent::setUp();
 
         $this->factory = new FixtureFactory($this->getPropelConnection());
+        // The number of files an address sends is counted from one run to the next.
+        $this->client->setServerParameter('REMOTE_ADDR', long2ip(random_int(0x0A000000, 0x0AFFFFFF)));
         $this->adminSession = new AdminSessionInjector();
         $this->customerSession = new CustomerSessionInjector();
         $this->getService(EventDispatcherInterface::class)->addSubscriber($this->adminSession);
@@ -128,6 +130,20 @@ final class OrderedOptionFileTest extends WebIntegrationTestCase
         $this->client->request('POST', '/option/'.$option->getId().'/file', files: ['file' => $this->upload()]);
 
         self::assertSame(404, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testAFileIsRefusedWhenTooManyWait(): void
+    {
+        $option = $this->optionOf($this->product(10), OptionInputType::File);
+        $this->client->request('POST', '/option/'.$option->getId().'/file', files: ['file' => $this->upload()]);
+        $this->file = OptionFileQuery::create()->findOneByToken(json_decode((string) $this->client->getResponse()->getContent(), true)['token']);
+        OptionFileQuery::create()->filterById($this->file->getId())->update(['Size' => 1024 ** 3]);
+
+        $this->client->request('POST', '/option/'.$option->getId().'/file', files: ['file' => $this->upload()]);
+
+        self::assertSame(503, $this->client->getResponse()->getStatusCode());
+        self::assertSame('The shop cannot receive a file at the moment, please try again later.', json_decode((string) $this->client->getResponse()->getContent(), true)['error']);
+        self::assertSame(1, OptionFileQuery::create()->filterByOptionId($option->getId())->count());
     }
 
     private function orderWithAFile(Customer $customer): Order

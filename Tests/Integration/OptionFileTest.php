@@ -19,12 +19,16 @@ use Option\Exception\OptionFileRefusedException;
 use Option\Model\OptionCartItemOrderProductQuery;
 use Option\Model\OptionFile;
 use Option\Model\OptionFileQuery;
+use Option\Option;
 use Option\Service\File\OptionFileAccess;
 use Option\Service\File\OptionFilePolicy;
 use Option\Service\File\OptionFilePurger;
+use Option\Service\File\OptionFileRoom;
 use Option\Service\File\OptionFileStorage;
+use Option\Service\File\OptionUploadLimiter;
 use Option\Tests\Support\OptionFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Thelia\Core\Translation\Translator;
@@ -159,6 +163,59 @@ final class OptionFileTest extends ActionIntegrationTestCase
 
         self::assertSame(1, (new OptionFilePurger($this->storage))->purge());
         self::assertFileDoesNotExist($this->storage->path($file));
+    }
+
+    public function testAFileNeverPutInACartIsPurgedAfterTwoHours(): void
+    {
+        [$product, $left, $option] = $this->productWithAFile();
+        $this->addToCart($this->factory->cart(), $product, [$option->getId() => $left->getToken()])->delete();
+        $unused = $this->storedFile('unused.pdf');
+        $recent = $this->storedFile('recent.pdf');
+
+        foreach ([[$left, '-3 hours'], [$unused, '-3 hours'], [$recent, '-1 hour']] as [$file, $age]) {
+            OptionFileQuery::create()->filterById($file->getId())->update(['CreatedAt' => new \DateTime($age)]);
+        }
+
+        self::assertSame(1, (new OptionFilePurger($this->storage))->purge());
+        self::assertFileDoesNotExist($this->storage->path($unused));
+        self::assertFileExists($this->storage->path($recent));
+        self::assertFileExists($this->storage->path($left), 'the customer may put the line back');
+    }
+
+    public function testTheFilesNobodyHoldsNeverTakeMoreThanTheLimitOfTheShop(): void
+    {
+        Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_UNUSED_VOLUME, '1');
+        $purger = new OptionFilePurger($this->storage);
+        $room = new OptionFileRoom(new OptionFilePolicy(), $purger);
+        $megabyte = 1024 * 1024;
+        [$product, $held, $option] = $this->productWithAFile();
+        $this->addToCart($this->factory->cart(), $product, [$option->getId() => $held->getToken()]);
+        $waiting = $this->storedFile('waiting.pdf');
+        OptionFileQuery::create()->filterById([$held->getId(), $waiting->getId()])->update(['Size' => $megabyte]);
+
+        self::assertFalse($room->accepts(1), 'a waiting file takes all the room');
+        self::assertFileExists($this->storage->path($waiting));
+
+        OptionFileQuery::create()->filterById($waiting->getId())->update(['CreatedAt' => new \DateTime('-3 hours')]);
+
+        self::assertTrue($room->accepts($megabyte), 'the old files make room, the ones of a cart take none');
+        self::assertFileDoesNotExist($this->storage->path($waiting));
+        self::assertFalse($room->accepts($megabyte + 1));
+    }
+
+    public function testAnAddressSendsSoManyFilesAndAnIpv6NetworkIsOneAddress(): void
+    {
+        $limiter = new OptionUploadLimiter(new ArrayAdapter());
+
+        for ($sent = 1; $sent <= 20; ++$sent) {
+            self::assertTrue($limiter->accepts('2001:db8:1:2::'.dechex($sent)));
+            self::assertTrue($limiter->accepts('::ffff:192.0.2.1'));
+        }
+
+        self::assertFalse($limiter->accepts('2001:db8:1:2:ffff::1'), 'the same /64');
+        self::assertTrue($limiter->accepts('2001:db8:1:3::1'), 'another /64');
+        self::assertFalse($limiter->accepts('192.0.2.1'), 'the same address, written as IPv4');
+        self::assertTrue($limiter->accepts('192.0.2.2'));
     }
 
     /**

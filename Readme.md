@@ -77,12 +77,18 @@ extension.
 
 Files are kept in `local/media/option`, outside the public directory, under a random name.
 The merchant downloads them from the order sheet. In the shop, only the customer the cart or
-the order belongs to can download them. A file that no cart line or order holds is removed
-48 hours after it was sent, by `maintenance:purge` or by its own command:
+the order belongs to can download them. A file that no cart line or order holds any more is removed
+48 hours after it was sent, and one that was never put in a cart after 2 hours, by
+`maintenance:purge` or by its own command:
 
 ```
-php bin/console option:files:purge --hours=48 --dry-run
+php bin/console option:files:purge --hours=48 --unused-hours=2 --dry-run
 ```
+
+Anybody can send a file before signing in, so two limits apply. An address (a /64 network in
+IPv6) sends 20 files in 10 minutes. The files no cart and no order holds take 500 MB together
+at most, a limit set on the same page: beyond it the old ones are removed at once, and a new
+file is refused if that does not make enough room.
 
 ## Front office
 

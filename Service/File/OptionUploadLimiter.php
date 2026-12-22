@@ -19,7 +19,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
 /**
- * Anybody may send a file before signing in: an address sends so many of them, no more.
+ * Anybody may send a file before signing in: an address sends so many of them, no more. An
+ * IPv6 subscriber is given a whole /64, which counts as one address.
  */
 final readonly class OptionUploadLimiter
 {
@@ -39,6 +40,22 @@ final readonly class OptionUploadLimiter
             new CacheStorage($this->cache),
         );
 
-        return $factory->create($clientIp)->consume()->isAccepted();
+        return $factory->create(self::subscriberOf($clientIp))->consume()->isAccepted();
+    }
+
+    private static function subscriberOf(string $clientIp): string
+    {
+        $address = @inet_pton($clientIp);
+
+        if (false === $address || 16 !== \strlen($address)) {
+            return $clientIp;
+        }
+
+        // An IPv4 address written as an IPv6 one.
+        if (str_starts_with($address, str_repeat("\0", 10)."\xff\xff")) {
+            return (string) inet_ntop(substr($address, 12));
+        }
+
+        return inet_ntop(substr($address, 0, 8).str_repeat("\0", 8)).'/64';
     }
 }

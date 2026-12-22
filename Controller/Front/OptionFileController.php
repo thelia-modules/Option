@@ -22,6 +22,7 @@ use Option\Model\OptionProductQuery;
 use Option\Option;
 use Option\Service\File\OptionFileAccess;
 use Option\Service\File\OptionFileResponder;
+use Option\Service\File\OptionFileRoom;
 use Option\Service\File\OptionFileStorage;
 use Option\Service\File\OptionUploadLimiter;
 use Propel\Runtime\ActiveQuery\Criteria;
@@ -51,6 +52,7 @@ final class OptionFileController extends BaseFrontController
         Request $request,
         OptionFileStorage $storage,
         OptionUploadLimiter $limiter,
+        OptionFileRoom $room,
         TranslatorInterface $translator,
     ): Response {
         $option = OptionProductQuery::create()
@@ -77,6 +79,13 @@ final class OptionFileController extends BaseFrontController
 
         if (!$upload instanceof UploadedFile) {
             return $this->refusal($translator->trans('This file could not be received, please try again.', [], Option::DOMAIN_NAME));
+        }
+
+        if (!$room->accepts($upload->isValid() ? (int) $upload->getSize() : 0)) {
+            return $this->refusal(
+                $translator->trans('The shop cannot receive a file at the moment, please try again later.', [], Option::DOMAIN_NAME),
+                Response::HTTP_SERVICE_UNAVAILABLE,
+            );
         }
 
         try {

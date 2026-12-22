@@ -107,6 +107,8 @@ return [
     'This text is too long, %limit% characters at most.' => 'This text is too long, %limit% characters at most.',
     'This type of file is not accepted. Accepted types: %types%.' => 'This type of file is not accepted. Accepted types: %types%.',
     'Title' => 'Title',
+    'The shop cannot receive a file at the moment, please try again later.' => 'The shop cannot receive a file at the moment, please try again later.',
+    'Files no cart and no order holds, in MB together' => 'Files no cart and no order holds, in MB together',
     'Too many files sent, please try again in a few minutes.' => 'Too many files sent, please try again in a few minutes.',
     'Unknown file extension: %extensions%.' => 'Unknown file extension: %extensions%.',
     'Your options could not be saved, please try again.' => 'Your options could not be saved, please try again.',

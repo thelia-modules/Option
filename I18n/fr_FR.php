@@ -107,6 +107,8 @@ return [
     'This text is too long, %limit% characters at most.' => 'Ce texte est trop long, %limit% caractères au maximum.',
     'This type of file is not accepted. Accepted types: %types%.' => "Ce type de fichier n'est pas accepté. Types acceptés : %types%.",
     'Title' => 'Titre',
+    'The shop cannot receive a file at the moment, please try again later.' => 'La boutique ne peut pas recevoir de fichier pour le moment, veuillez réessayer plus tard.',
+    'Files no cart and no order holds, in MB together' => 'Fichiers sans panier ni commande, en Mo au total',
     'Too many files sent, please try again in a few minutes.' => 'Trop de fichiers envoyés, veuillez réessayer dans quelques minutes.',
     'Unknown file extension: %extensions%.' => 'Extension de fichier inconnue : %extensions%.',
     'Your options could not be saved, please try again.' => "Vos options n'ont pas pu être enregistrées, veuillez réessayer.",

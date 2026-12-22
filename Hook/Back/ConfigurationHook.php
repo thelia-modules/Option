@@ -111,6 +111,7 @@ class ConfigurationHook extends BaseHook
                 'fileSettingsForm' => $this->formFactory->createForm(OptionFileSettingsForm::getName(), FormType::class)->createView()->getView(),
                 'file_extensions' => implode(', ', $this->filePolicy->extensions()),
                 'file_max_size' => $this->filePolicy->maxSize() / 1024 / 1024,
+                'file_max_unused_volume' => $this->filePolicy->maxUnusedVolume() / 1024 / 1024,
                 'tax_rules' => $taxRules,
                 'currency_id' => null !== $defaultCurrency ? $defaultCurrency->getId() : 0,
                 'currency_symbol' => null !== $defaultCurrency ? $defaultCurrency->getSymbol() : '',

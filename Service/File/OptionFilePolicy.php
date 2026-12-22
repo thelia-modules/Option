@@ -24,8 +24,11 @@ final readonly class OptionFilePolicy
     public const CONFIG_EXTENSIONS = 'file_extensions';
     public const CONFIG_MAX_SIZE = 'file_max_size_mb';
 
+    public const CONFIG_MAX_UNUSED_VOLUME = 'file_max_unused_volume_mb';
+
     public const DEFAULT_EXTENSIONS = 'pdf,jpg,jpeg,png';
     public const DEFAULT_MAX_SIZE_MB = 5;
+    public const DEFAULT_MAX_UNUSED_VOLUME_MB = 500;
 
     /**
      * @return list<string> lower case, without a dot
@@ -38,9 +41,18 @@ final readonly class OptionFilePolicy
     /** In bytes. */
     public function maxSize(): int
     {
-        $megabytes = (int) OptionModule::getConfigValue(self::CONFIG_MAX_SIZE, (string) self::DEFAULT_MAX_SIZE_MB);
+        return self::bytes(self::CONFIG_MAX_SIZE, self::DEFAULT_MAX_SIZE_MB);
+    }
 
-        return max(1, $megabytes) * 1024 * 1024;
+    /** What the files no cart and no order holds may take together, in bytes. */
+    public function maxUnusedVolume(): int
+    {
+        return self::bytes(self::CONFIG_MAX_UNUSED_VOLUME, self::DEFAULT_MAX_UNUSED_VOLUME_MB);
+    }
+
+    private static function bytes(string $setting, int $default): int
+    {
+        return max(1, (int) OptionModule::getConfigValue($setting, (string) $default)) * 1024 * 1024;
     }
 
     /**
