@@ -21,6 +21,7 @@ use Option\Model\OptionProductQuery;
 use Option\Service\Front\OptionAnswer;
 use Option\Service\Front\OptionCartItemService;
 use Option\Service\Front\SelectedOptionsStore;
+use Option\Service\Front\UnpaidOrderOfCart;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -36,6 +37,7 @@ class CartItemCustomizationOptionHandler
         protected OptionCartItemService $optionCartItemService,
         protected SelectedOptionsStore $selectedOptions,
         protected RequestStack $requestStack,
+        protected UnpaidOrderOfCart $unpaidOrder,
     ) {
     }
 
@@ -108,6 +110,7 @@ class CartItemCustomizationOptionHandler
             return;
         }
 
+        $this->unpaidOrder->forget((int) $cartItem->getCartId());
         $this->optionCartItemService->handleCartItemOptionPrice($cartItem);
     }
 

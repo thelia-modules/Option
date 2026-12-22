@@ -25,12 +25,15 @@ use Option\Service\Front\AttachedOptionsService;
 use Option\Service\Front\CartItemOptionsEditor;
 use Option\Tests\Support\OptionFixtures;
 use Option\Tests\Support\OrderFixtures;
+use Option\Tests\Support\RetryingPaymentModule;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Thelia\Core\Translation\Translator;
 use Thelia\Model\Cart;
 use Thelia\Model\CartItemQuery;
+use Thelia\Model\CartQuery;
 use Thelia\Model\Map\OrderTableMap;
+use Thelia\Model\ModuleQuery;
 use Thelia\Model\Order;
 use Thelia\Model\OrderProduct;
 use Thelia\Model\OrderProductQuery;
@@ -142,6 +145,41 @@ final class OrderedOptionsLeaveTheCartTest extends ActionIntegrationTestCase
 
         unlink($storage->path($file));
         rmdir($directory);
+    }
+
+    public function testAnUnpaidOrderIsNotPresentedAgainOnceAnAnswerChanged(): void
+    {
+        $this->letThePaymentBeRetried();
+        $order = $this->placeOrder($this->cart);
+        self::assertSame((int) $order->getId(), (int) $this->placeOrder($this->cart)->getId(), 'the same cart pays the same order');
+
+        // Same product, same price: the core sees no difference.
+        $this->changeTheAnswer('Bob');
+        $second = $this->placeOrder($this->cart);
+
+        self::assertNotSame((int) $order->getId(), (int) $second->getId());
+        self::assertSame(['Bob'], $this->answersOf($second));
+        self::assertSame(['Anna'], $this->answersOf($order));
+    }
+
+    public function testAnUnpaidOrderIsNotPresentedAgainForALineTakenOutAndPutBackWithAnotherAnswer(): void
+    {
+        $this->letThePaymentBeRetried();
+        $order = $this->placeOrder($this->cart);
+        $this->forgetWhatWasRead();
+        CartItemQuery::create()->findOneByCartId($this->cart->getId())->delete();
+        $this->forgetWhatWasRead();
+        $this->addToCart(CartQuery::create()->findPk($this->cart->getId()), $this->product, [$this->engraving->getId() => 'Bob']);
+
+        $second = $this->placeOrder($this->cart);
+
+        self::assertNotSame((int) $order->getId(), (int) $second->getId());
+        self::assertSame(['Bob'], $this->answersOf($second));
+    }
+
+    private function letThePaymentBeRetried(): void
+    {
+        ModuleQuery::create()->findPk($this->cart->getPaymentModuleId())->setFullNamespace(RetryingPaymentModule::class)->save();
     }
 
     private function changeTheAnswer(string $answer): void

@@ -34,6 +34,7 @@ final readonly class CartItemOptionsEditor
         private OptionCartItemService $optionCartItemService,
         private CartFacade $cartFacade,
         private CartOptionRows $cartOptionRows,
+        private UnpaidOrderOfCart $unpaidOrder,
     ) {
     }
 
@@ -85,6 +86,8 @@ final readonly class CartItemOptionsEditor
                 (int) $cartItem->getId(),
                 (float) $cartItem->getQuantity(),
             ));
+
+            $this->unpaidOrder->forget((int) $cartItem->getCartId());
 
             $connection->commit();
         } catch (\Throwable $throwable) {
