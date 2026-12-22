@@ -14,14 +14,21 @@ declare(strict_types=1);
 
 namespace Option\Controller\Back;
 
+use Option\Enum\OptionInputType;
+use Option\Form\OptionBehaviourForm;
 use Option\Form\OptionCreationForm;
+use Option\Form\OptionFileSettingsForm;
 use Option\Form\OptionModificationForm;
+use Option\Model\OptionChoice;
 use Option\Model\OptionProductQuery;
 use Option\Option;
+use Option\Service\Back\OptionBehaviourUpdater;
+use Option\Service\File\OptionFilePolicy;
 use Option\Service\OptionService;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Controller\Admin\BaseAdminController;
@@ -32,6 +39,7 @@ use Thelia\Core\Security\Exception\TokenAuthenticationException;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Translation\Translator;
 use Thelia\Domain\Taxation\TaxEngine\Calculator;
+use Thelia\Form\BaseForm;
 use Thelia\Form\Exception\FormValidationException;
 use Thelia\Model\Country;
 use Thelia\Model\CurrencyQuery;
@@ -64,7 +72,7 @@ class OptionController extends BaseAdminController
             $errorMessage = $ex->getMessage();
         }
 
-        $this->setupFormErrorContext(
+        $this->refuse(
             $translator->trans('Option creation', [], Option::DOMAIN_NAME),
             $errorMessage,
             $creationForm,
@@ -89,7 +97,7 @@ class OptionController extends BaseAdminController
         }
 
         // Only option-products may be edited through this screen.
-        if (null === OptionProductQuery::create()->filterByProductId((int) $optionId)->findOne()) {
+        if (null === $optionProduct = OptionProductQuery::create()->filterByProductId((int) $optionId)->findOne()) {
             return $this->pageNotFound();
         }
 
@@ -127,6 +135,22 @@ class OptionController extends BaseAdminController
                     // not wipe the product's brand association (setBrandId is applied on update).
                     'brandId' => $product->getBrandId(),
                 ],
+                'behaviour' => [
+                    'inputType' => $optionProduct->resolveInputType()->value,
+                    'required' => (bool) $optionProduct->getIsRequired(),
+                    'priceType' => $optionProduct->resolvePriceType()->value,
+                    'percentage' => (float) $optionProduct->getPercentage(),
+                    'choices' => array_map(
+                        static fn (OptionChoice $choice): array => [
+                            'id' => (int) $choice->getId(),
+                            'title' => $choice->titleIn($locale),
+                            'surcharge' => (float) $choice->getSurcharge(),
+                        ],
+                        $optionProduct->choicesInOrder(),
+                    ),
+                ],
+                'behaviour_form' => $this->createForm(OptionBehaviourForm::class)->createView()->getView(),
+                'input_types' => OptionInputType::cases(),
                 'price' => null !== $productPrice ? (float) $productPrice->getPrice() : null,
                 'currency_symbol' => null !== $defaultCurrency ? $defaultCurrency->getSymbol() : '',
             ]
@@ -162,7 +186,7 @@ class OptionController extends BaseAdminController
             $errorMessage = $ex->getMessage();
         }
 
-        $this->setupFormErrorContext(
+        $this->refuse(
             $translator->trans('Option modification', [], Option::DOMAIN_NAME),
             $errorMessage,
             $changeForm,
@@ -170,6 +194,72 @@ class OptionController extends BaseAdminController
         );
 
         return $this->generateErrorRedirect($changeForm);
+    }
+
+    #[Route('/behaviour', name: '_update_behaviour', methods: 'POST')]
+    public function updateBehaviour(
+        TranslatorInterface $translator,
+        OptionBehaviourUpdater $behaviourUpdater,
+    ): Response {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'Option', AccessManager::UPDATE)) {
+            return $response;
+        }
+
+        $behaviourForm = $this->createForm(OptionBehaviourForm::class);
+
+        try {
+            $data = $this->validateForm($behaviourForm, 'POST')->getData();
+            $optionProduct = OptionProductQuery::create()->filterByProductId((int) $data['id'])->findOne();
+
+            if (null === $optionProduct) {
+                return $this->pageNotFound();
+            }
+
+            $behaviourUpdater->update($optionProduct, $data);
+
+            return $this->generateSuccessRedirect($behaviourForm);
+        } catch (FormValidationException $ex) {
+            $errorMessage = $this->createStandardFormValidationErrorMessage($ex);
+        } catch (\Exception $ex) {
+            $errorMessage = $ex->getMessage();
+        }
+
+        $this->refuse(
+            $translator->trans('Option modification', [], Option::DOMAIN_NAME),
+            $errorMessage,
+            $behaviourForm,
+            $ex
+        );
+
+        return $this->generateErrorRedirect($behaviourForm);
+    }
+
+    #[Route('/file-settings', name: '_update_file_settings', methods: 'POST')]
+    public function updateFileSettings(TranslatorInterface $translator): Response
+    {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'Option', AccessManager::UPDATE)) {
+            return $response;
+        }
+
+        $settingsForm = $this->createForm(OptionFileSettingsForm::class);
+
+        try {
+            $data = $this->validateForm($settingsForm, 'POST')->getData();
+
+            Option::setConfigValue(OptionFilePolicy::CONFIG_EXTENSIONS, implode(',', OptionFilePolicy::parse($data['extensions'])));
+            Option::setConfigValue(OptionFilePolicy::CONFIG_MAX_SIZE, (string) $data['max_size']);
+
+            return $this->generateSuccessRedirect($settingsForm);
+        } catch (FormValidationException $ex) {
+            $this->refuse(
+                $translator->trans('Attached files', [], Option::DOMAIN_NAME),
+                $this->createStandardFormValidationErrorMessage($ex),
+                $settingsForm,
+                $ex
+            );
+        }
+
+        return $this->generateErrorRedirect($settingsForm);
     }
 
     /**
@@ -246,5 +336,20 @@ class OptionController extends BaseAdminController
                 'result' => (float) number_format($return_price, 6, '.', ''),
             ]
         );
+    }
+
+    /**
+     * The layout of the back office prints the flash messages on every page: the merchant reads why
+     * the form came back.
+     */
+    private function refuse(string $action, string $message, BaseForm $form, \Exception $exception): void
+    {
+        $this->setupFormErrorContext($action, $message, $form, $exception);
+
+        $session = $this->getSession();
+
+        if ($session instanceof FlashBagAwareSessionInterface) {
+            $session->getFlashBag()->add('danger', $message);
+        }
     }
 }

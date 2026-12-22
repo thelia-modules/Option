@@ -38,6 +38,7 @@
                                 <th>{{ 'ID'|trans({}, d) }}</th>
                                 <th>{{ 'Reference'|trans({}, d) }}</th>
                                 <th>{{ 'Product title'|trans({}, d) }}</th>
+                                <th>{{ 'Customer input'|trans({}, d) }}</th>
                                 <th class="text-end">{{ 'Price'|trans({}, d) }}</th>
                                 <th class="text-center">{{ 'Online'|trans({}, d) }}</th>
                                 <th class="text-end">{{ 'Actions'|trans({}, d) }}</th>
@@ -53,8 +54,12 @@
                                     <td>
                                         <a href="{{ path('admin_option_update_option_view', {option_id: option.id}) }}">{{ option.title }}</a>
                                     </td>
+                                    <td>
+                                        {{ option.inputType|trans({}, d) }}
+                                        {% if option.required %}<span class="badge text-bg-secondary">{{ 'Mandatory'|trans({}, d) }}</span>{% endif %}
+                                    </td>
                                     <td class="text-end">
-                                        {{ option.price is not null ? (option.price|number_format(2, '.', ' ') ~ ' ' ~ currency_symbol) : '—' }}
+                                        {{ option.percentage is not null ? (option.percentage|number_format(2, '.', ' ') ~ ' %') : option.price is not null ? (option.price|number_format(2, '.', ' ') ~ ' ' ~ currency_symbol) : '—' }}
                                     </td>
                                     <td class="text-center">
                                         {% if option.visible %}
@@ -88,6 +93,30 @@
             {% endif %}
         </div>
     </div>
+
+    {% if is_granted('UPDATE', {resource: 'admin.module', module: 'Option'}) %}
+        <div class="card mb-4">
+            <div class="card-header">{{ 'Attached files'|trans({}, d) }}</div>
+            <div class="card-body">
+                <form method="post" action="{{ path('admin_option_update_file_settings') }}" class="row g-3 align-items-end">
+                    <input type="hidden" name="{{ fileSettingsForm._token.vars.full_name }}" value="{{ fileSettingsForm._token.vars.value }}">
+                    <input type="hidden" name="{{ fileSettingsForm.success_url.vars.full_name }}" value="/admin/module/Option">
+                    <input type="hidden" name="{{ fileSettingsForm.error_url.vars.full_name }}" value="/admin/module/Option">
+                    <div class="col-md-6">
+                        <label class="form-label" for="option-file-extensions">{{ 'Accepted extensions, separated by commas'|trans({}, d) }}</label>
+                        <input type="text" class="form-control" id="option-file-extensions" required name="{{ fileSettingsForm.extensions.vars.full_name }}" value="{{ file_extensions }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="option-file-max-size">{{ 'Largest file, in MB'|trans({}, d) }}</label>
+                        <input type="number" class="form-control" id="option-file-max-size" required min="1" max="100" name="{{ fileSettingsForm.max_size.vars.full_name }}" value="{{ file_max_size }}">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary">{{ 'Save'|trans({}, d) }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
 
     {# Create modal #}
     {% if is_granted('CREATE', {resource: 'admin.module', module: 'Option'}) %}
@@ -131,13 +160,20 @@
                                 <label class="form-label">{{ 'Price'|trans({}, d) }} ({{ currency_symbol }}) *</label>
                                 <input type="text" class="form-control" required name="{{ creationForm.price.vars.full_name }}" value="{{ creationForm.price.vars.value ?: 0 }}">
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="option-create-input-type">{{ 'Customer input'|trans({}, d) }} *</label>
+                                <select class="form-select" id="option-create-input-type" required name="{{ creationForm.input_type.vars.full_name }}">
+                                    {% for type in input_types %}
+                                        <option value="{{ type.value }}" {{ creationForm.input_type.vars.value == type.value ? 'selected' }}>{{ type.label|trans({}, d) }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">{{ 'The choices of a list are written on the page of the option, once created.'|trans({}, d) }}</div>
+                            </div>
                             <div class="mb-3 form-check">
-                                <input type="checkbox" class="form-check-input" id="option-create-is-customizable"
-                                       name="{{ creationForm.is_customizable.vars.full_name }}"
-                                       value="{{ creationForm.is_customizable.vars.value }}"
-                                       {{ creationForm.is_customizable.vars.checked ? 'checked' : '' }}>
-                                <label class="form-check-label" for="option-create-is-customizable">{{ 'Customizable option'|trans({}, d) }}</label>
-                                <div class="form-text">{{ 'The customer fills in a value for this option when adding it to the cart.'|trans({}, d) }}</div>
+                                <input type="checkbox" class="form-check-input" id="option-create-is-required" value="1"
+                                       name="{{ creationForm.is_required.vars.full_name }}" {{ creationForm.is_required.vars.checked ? 'checked' : '' }}>
+                                <label class="form-check-label" for="option-create-is-required">{{ 'Mandatory option'|trans({}, d) }}</label>
+                                <div class="form-text">{{ 'The product cannot be added to the cart without it.'|trans({}, d) }}</div>
                             </div>
                         </div>
                         <div class="modal-footer">

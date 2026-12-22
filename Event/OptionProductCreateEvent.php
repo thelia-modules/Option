@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Option\Event;
 
+use Option\Enum\OptionInputType;
 use Thelia\Core\Event\Product\ProductCreateEvent;
 
 class OptionProductCreateEvent extends ProductCreateEvent
@@ -12,6 +13,10 @@ class OptionProductCreateEvent extends ProductCreateEvent
     protected bool $isOption;
 
     protected bool $isCustomizable = false;
+
+    protected ?OptionInputType $inputType = null;
+
+    protected bool $isRequired = false;
 
     /**
      * @return bool|null
@@ -38,6 +43,33 @@ class OptionProductCreateEvent extends ProductCreateEvent
     public function setIsCustomizable(bool $isCustomizable): OptionProductCreateEvent
     {
         $this->isCustomizable = $isCustomizable;
+        return $this;
+    }
+
+    /**
+     * Null leaves the customizable flag say what the option asks for.
+     */
+    public function getInputType(): ?OptionInputType
+    {
+        return $this->inputType;
+    }
+
+    public function setInputType(?OptionInputType $inputType): OptionProductCreateEvent
+    {
+        $this->inputType = $inputType;
+
+        return $this;
+    }
+
+    public function isRequired(): bool
+    {
+        return $this->isRequired;
+    }
+
+    public function setIsRequired(bool $isRequired): OptionProductCreateEvent
+    {
+        $this->isRequired = $isRequired;
+
         return $this;
     }
 }
