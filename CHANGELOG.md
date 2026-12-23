@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.1
+
+### Fixed
+
+- The Save button of the file settings no longer overflows its block.
+
 ## 3.1.0
 
 ### Added
